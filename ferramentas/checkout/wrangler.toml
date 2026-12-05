@@ -1,0 +1,16 @@
+# Servidor de checkout (Cloudflare Worker). Publicado pelo workflow
+# .github/workflows/publicar-checkout.yml; o id do KV é preenchido por ele.
+name = "dl-checkout"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+SITE_URL = "https://dlelectronic.com.br"
+MP_MODO = "teste"            # "producao" só depois dos testes
+ME_AMBIENTE = "sandbox"      # "producao" junto com o MP
+BAIXAR_ESTOQUE_ML = "nao"    # "sim" liga a baixa automática de estoque no ML
+GH_REPO = "DLelectronic/site"
+
+[[kv_namespaces]]
+binding = "PEDIDOS"
+id = "KV_ID"

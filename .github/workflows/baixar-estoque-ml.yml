@@ -1,0 +1,68 @@
+# Disparado pelo servidor de checkout quando um pedido do site é pago (BAIXAR_ESTOQUE_ML = sim).
+# Reduz a quantidade dos anúncios no Mercado Livre e sincroniza o site em seguida.
+name: Baixar estoque no ML
+
+on:
+  repository_dispatch:
+    types: [venda-site]
+
+concurrency:
+  group: mercado-livre       # mesma fila da sincronização: o ML troca o token a cada uso
+  cancel-in-progress: false
+
+jobs:
+  baixar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar configuração
+        id: cfg
+        env:
+          RT: ${{ secrets.ML_REFRESH_TOKEN }}
+          PAT: ${{ secrets.GH_PAT }}
+        run: |
+          if [ -z "$RT" ] || [ -z "$PAT" ]; then
+            echo "::error::Integração com o ML não configurada. Baixe o estoque manualmente."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.ok == 'true'
+        with:
+          token: ${{ secrets.GH_PAT }}
+
+      - name: Baixar estoque e atualizar o site
+        if: steps.cfg.outputs.ok == 'true'
+        env:
+          ML_CLIENT_ID: ${{ secrets.ML_CLIENT_ID }}
+          ML_CLIENT_SECRET: ${{ secrets.ML_CLIENT_SECRET }}
+          ML_REFRESH_TOKEN: ${{ secrets.ML_REFRESH_TOKEN }}
+          ML_NOVO_TOKEN_ARQ: ${{ runner.temp }}/ml_token
+          VENDA: ${{ toJson(github.event.client_payload) }}
+        run: python3 ferramentas/sincronizar_ml.py --baixar-env VENDA
+
+      - name: Guardar o novo token do Mercado Livre
+        if: always() && steps.cfg.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          ARQ: ${{ runner.temp }}/ml_token
+        run: |
+          if [ -s "$ARQ" ]; then
+            export GH_TOKEN="$(printf '%s' "$GH_TOKEN" | tr -d '[:space:]')"
+            gh secret set ML_REFRESH_TOKEN --repo "$GITHUB_REPOSITORY" < "$ARQ"
+            rm -f "$ARQ"
+          fi
+
+      - name: Publicar mudanças
+        if: steps.cfg.outputs.ok == 'true'
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "DL Electronic (sincronização ML)"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Venda no site: estoque do ML baixado e site sincronizado"
+            git push
+          else
+            echo "Nada mudou no site."
+          fi

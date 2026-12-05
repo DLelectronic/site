@@ -136,7 +136,9 @@
   });
 
   /* ---------- detalhe ---------- */
+  var detAtual = null; /* produto aberto no detalhe (para o botão de compra pelo site) */
   function renderDetalhe(p) {
+    detAtual = p;
     det.replaceChildren();
     var wrap = el("div", "wrap");
     var back = el("a", "back", "← Todos os produtos"); back.href = "#produtos";
@@ -282,6 +284,7 @@
     }
     det.appendChild(wrap);
     document.title = p.nome + " | DL Electronic";
+    if (window.DLLoja) window.DLLoja.botaoDetalhe();
   }
 
   function route() {
@@ -305,6 +308,7 @@
   }
   if (paginaPid) {
     var pp = itens.find(function (x) { return x.id === paginaPid; });
+    detAtual = pp || null;
     conta("/produto/" + paginaPid, pp ? pp.nome : paginaPid);
   } else if (grid) {
     window.addEventListener("hashchange", route);
@@ -312,6 +316,68 @@
   } else {
     conta(location.pathname, document.title);
   }
+
+  /* ---------- compra pelo site (carrinho + Mercado Pago) ----------
+     Configuração em /checkout.json. Com "ativo": false, só aparece em modo de teste:
+     abra qualquer página com ?teste=1 (e ?teste=0 para sair). */
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search).get("teste");
+      if (q === "1") localStorage.setItem("dl_teste", "1");
+      if (q === "0") localStorage.removeItem("dl_teste");
+    } catch (e) {}
+    var CHAVE = "dl_carrinho", ck = null;
+    function ler() {
+      try { var c = JSON.parse(localStorage.getItem(CHAVE) || "[]"); return Array.isArray(c) ? c : []; } catch (e) { return []; }
+    }
+    function salvar(c) { try { localStorage.setItem(CHAVE, JSON.stringify(c)); } catch (e) {} contador(); }
+    function ativa() { var t = false; try { t = localStorage.getItem("dl_teste") === "1"; } catch (e) {} return !!(ck && (ck.ativo || t)); }
+    function modoTeste() { return !!(ck && !ck.ativo); }
+    function vendavel(p) {
+      return !!(p && p.precoDireto && !p.chegando && !(p.esgotado && !p.soDireto) && (ck.semCarrinho || []).indexOf(p.id) < 0);
+    }
+    function precoCartao(p) { return p.precoCartao || Math.round(p.precoDireto * (ck.fatorCartao || 1.05) / 5) * 5; }
+    function adicionar(id) {
+      var c = ler(), it = c.find(function (x) { return x.id === id; });
+      if (it) it.qtd = Math.min((it.qtd || 1) + 1, 5); else c.push({ id: id, qtd: 1 });
+      salvar(c);
+    }
+    function contador() {
+      if (!ck || !ativa()) return;
+      var n = ler().reduce(function (s, x) { return s + (x.qtd || 0); }, 0);
+      document.querySelectorAll(".nav").forEach(function (nav) {
+        var a = nav.querySelector(".nav-carrinho");
+        if (!a) {
+          a = el("a", "nav-carrinho"); a.href = "/carrinho/";
+          nav.insertBefore(a, nav.querySelector(".btn") || null);
+        }
+        a.textContent = "Carrinho" + (n ? " (" + n + ")" : "");
+      });
+    }
+    function botaoDetalhe() {
+      if (!ck || !ativa() || !det || !detAtual || !vendavel(detAtual)) return;
+      var alvo = det.querySelector(".buy-direct");
+      if (!alvo || alvo.querySelector(".js-comprar-site")) return;
+      var p = detAtual;
+      var box = el("div", "buy-site js-comprar-site");
+      var b = el("button", "btn", "Comprar no site");
+      b.type = "button";
+      b.addEventListener("click", function () {
+        adicionar(p.id);
+        conta("carrinho/adicionar/" + p.id, "Carrinho – " + p.id, true);
+        location.href = "/carrinho/";
+      });
+      box.append(b, el("span", "buy-sub", "Pix " + brl.format(p.precoDireto) + " · cartão em até " + (ck.parcelas || 12) + "x ou boleto " + brl.format(precoCartao(p)) + " · frete calculado pelo CEP"));
+      if (modoTeste()) box.appendChild(el("span", "buy-sub buy-teste", "Modo de teste: pagamentos não são cobrados."));
+      alvo.appendChild(box);
+    }
+    window.DLLoja = { ler: ler, salvar: salvar, adicionar: adicionar, ativa: ativa, modoTeste: modoTeste,
+      vendavel: vendavel, precoCartao: precoCartao, cfg: function () { return ck; }, botaoDetalhe: botaoDetalhe, pronto: null };
+    window.DLLoja.pronto = fetch("/checkout.json?v=" + Math.floor(Date.now() / 60000), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { ck = j; contador(); botaoDetalhe(); return ck; })
+      .catch(function () { return null; });
+  })();
 
   /* ---------- WhatsApp geral ---------- */
   if (cfg.whatsapp) {

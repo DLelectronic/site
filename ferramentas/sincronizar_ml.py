@@ -20,6 +20,9 @@ Uso:
   ML_NOVO_TOKEN_ARQ, para o workflow salvar no segredo.
   Teste sem API:  python3 ferramentas/sincronizar_ml.py --dados exemplo.json
     (exemplo.json = lista no formato da resposta de /items?ids=...)
+  Venda no site:  --baixar-env VENDA  (VENDA = {"pedido": "...", "itens": [{"id": "...", "qtd": 1}]})
+    reduz a quantidade dos anúncios no ML antes de sincronizar. Usado pelo workflow
+    "Baixar estoque no ML", disparado pelo servidor de checkout.
 """
 import datetime, json, os, re, subprocess, sys, urllib.parse, urllib.request
 
@@ -46,18 +49,25 @@ def item_id(link):
     return m.group(1) if m.lastindex == 1 else m.group(1) + m.group(2)
 
 
-def pedir(url, dados=None, token=None):
-    req = urllib.request.Request(url, data=dados)
+def pedir(url, dados=None, token=None, metodo=None, tipo="application/x-www-form-urlencoded"):
+    req = urllib.request.Request(url, data=dados, method=metodo)
     req.add_header("Accept", "application/json")
     if dados is not None:
-        req.add_header("Content-Type", "application/x-www-form-urlencoded")
+        req.add_header("Content-Type", tipo)
     if token:
         req.add_header("Authorization", "Bearer " + token)
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read().decode())
 
 
+_TOKEN = None
+
+
 def token_acesso():
+    """Token de acesso; o refresh token só pode ser usado uma vez, então guarda o resultado."""
+    global _TOKEN
+    if _TOKEN:
+        return _TOKEN
     corpo = urllib.parse.urlencode({
         "grant_type": "refresh_token",
         "client_id": os.environ["ML_CLIENT_ID"].strip(),
@@ -70,7 +80,8 @@ def token_acesso():
     if novo and arq:
         with open(arq, "w") as f:
             f.write(novo)
-    return r["access_token"]
+    _TOKEN = r["access_token"]
+    return _TOKEN
 
 
 def ler_anuncios(ids):
@@ -81,6 +92,35 @@ def ler_anuncios(ids):
                                     "attributes": "id,price,available_quantity,status"})
         res += pedir(f"{API}/items?{q}", token=token)
     return res
+
+
+def baixar_estoque(produtos, venda):
+    """Reduz available_quantity dos anúncios vendidos pelo site. Não mexe em anúncios com variações."""
+    por_id = {p["id"]: p for p in produtos}
+    itens = venda.get("itens") if isinstance(venda, dict) else None
+    if not isinstance(itens, list):
+        sys.exit("Venda sem itens.")
+    print(f"Pedido {venda.get('pedido', '?')}")
+    token = token_acesso()
+    for it in itens:
+        pid, qtd = str(it.get("id", "")), it.get("qtd")
+        p = por_id.get(pid)
+        iid = p and not p.get("soDireto") and item_id(p.get("link"))
+        if not iid:
+            print(f"  {pid}: sem anúncio no ML, nada a baixar")
+            continue
+        if not isinstance(qtd, int) or not 1 <= qtd <= 5:
+            print(f"  {pid}: quantidade inválida ({qtd}), ignorado")
+            continue
+        a = pedir(f"{API}/items/{iid}?attributes=id,available_quantity,variations,status", token=token)
+        if a.get("variations"):
+            print(f"::warning::{pid} ({iid}) tem variações; baixe o estoque manualmente no ML")
+            continue
+        atual = a.get("available_quantity") or 0
+        novo = max(atual - qtd, 0)
+        pedir(f"{API}/items/{iid}", json.dumps({"available_quantity": novo}).encode(), token=token,
+              metodo="PUT", tipo="application/json")
+        print(f"  {pid} ({iid}): {atual} → {novo}")
 
 
 def bloco(texto, pid):
@@ -111,7 +151,8 @@ def aplicar(texto, pid, preco, esgotado):
 
 def trocar_versao():
     ver = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M")
-    for arq in ("index.html", os.path.join("politicas", "index.html")):
+    for arq in ("index.html", os.path.join("politicas", "index.html"),
+                os.path.join("carrinho", "index.html"), os.path.join("pedido", "index.html")):
         p = os.path.join(RAIZ, arq)
         if os.path.exists(p):
             s = open(p, encoding="utf-8").read()
@@ -121,6 +162,8 @@ def trocar_versao():
 
 def main():
     produtos = ler_produtos()
+    if "--baixar-env" in sys.argv:
+        baixar_estoque(produtos, json.loads(os.environ[sys.argv[sys.argv.index("--baixar-env") + 1]]))
     alvo = {}
     for p in produtos:
         iid = item_id(p.get("link"))

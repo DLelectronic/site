@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Carrinho | DL Electronic</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/img/favicon.png" type="image/png">
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="/style.css?v=20261128b">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="/" aria-label="DL Electronic — início"><img src="/img/logo-escuro.png" alt="DL Electronic Hardwares" width="859" height="548"></a>
+    <nav class="nav" aria-label="Seções">
+      <a href="/#produtos">Produtos</a>
+      <a href="/#servicos">Serviços</a>
+      <a href="/#como-comprar">Como comprar</a>
+      <a href="/#sobre">Sobre</a>
+      <a class="btn btn-sm" href="https://www.mercadolivre.com.br/pagina/dlelectronic" target="_blank" rel="noopener">Loja no Mercado Livre</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="section loja" id="loja">
+    <div class="wrap loja-wrap">
+      <h1>Carrinho</h1>
+      <p class="loja-aviso" id="aviso-teste" hidden>Modo de teste: a compra pelo site ainda não está aberta ao público e nenhum pagamento é cobrado.</p>
+      <div id="vazio" class="loja-vazio" hidden>
+        <p>Seu carrinho está vazio.</p>
+        <a class="btn" href="/#produtos">Ver produtos</a>
+      </div>
+      <form id="checkout" class="loja-grid" novalidate hidden>
+        <div class="loja-col">
+          <section class="loja-bloco">
+            <h2>Itens</h2>
+            <ul class="loja-itens" id="itens"></ul>
+          </section>
+
+          <section class="loja-bloco">
+            <h2>Pagamento</h2>
+            <label class="loja-opcao"><input type="radio" name="forma" value="pix" checked> <span><b>Pix</b> <em id="tot-pix"></em><small>Aprovação na hora. Menor preço.</small></span></label>
+            <label class="loja-opcao"><input type="radio" name="forma" value="cartao"> <span><b>Cartão de crédito ou boleto</b> <em id="tot-cartao"></em><small id="parc-txt">Em até 12x pelo Mercado Pago.</small></span></label>
+          </section>
+
+          <section class="loja-bloco">
+            <h2>Entrega</h2>
+            <div class="loja-linha">
+              <label class="loja-campo loja-cep">CEP <input name="cep" id="cep" inputmode="numeric" autocomplete="postal-code" maxlength="9" required></label>
+              <button type="button" class="btn btn-ghost" id="calc-frete">Calcular frete</button>
+            </div>
+            <div id="fretes" class="loja-fretes"></div>
+            <p class="note" id="prazo-txt"></p>
+          </section>
+
+          <section class="loja-bloco">
+            <h2>Dados para a nota fiscal e entrega</h2>
+            <div class="loja-campos">
+              <label class="loja-campo loja-larga">Nome completo ou razão social <input name="nome" autocomplete="name" required maxlength="120"></label>
+              <label class="loja-campo">CPF ou CNPJ <input name="doc" inputmode="numeric" required maxlength="18"></label>
+              <label class="loja-campo">Telefone com DDD <input name="telefone" type="tel" autocomplete="tel" required maxlength="16"></label>
+              <label class="loja-campo loja-larga">E-mail <input name="email" type="email" autocomplete="email" required maxlength="120"></label>
+              <label class="loja-campo loja-larga">Rua <input name="rua" autocomplete="address-line1" required maxlength="120"></label>
+              <label class="loja-campo">Número <input name="numero" required maxlength="20"></label>
+              <label class="loja-campo">Complemento <input name="complemento" autocomplete="address-line2" maxlength="60"></label>
+              <label class="loja-campo">Bairro <input name="bairro" required maxlength="80"></label>
+              <label class="loja-campo">Cidade <input name="cidade" autocomplete="address-level2" required maxlength="80"></label>
+              <label class="loja-campo loja-uf">UF <input name="uf" autocomplete="address-level1" required maxlength="2"></label>
+            </div>
+          </section>
+        </div>
+
+        <aside class="loja-resumo">
+          <h2>Resumo</h2>
+          <dl>
+            <dt>Produtos</dt><dd id="r-sub">–</dd>
+            <dt>Frete</dt><dd id="r-frete">calcule pelo CEP</dd>
+            <dt class="loja-total">Total</dt><dd class="loja-total" id="r-total">–</dd>
+          </dl>
+          <label class="loja-aceite"><input type="checkbox" name="aceite" required> Li e aceito as <a href="/politicas/" target="_blank" rel="noopener">políticas de compra, troca e privacidade</a>.</label>
+          <button class="btn loja-pagar" type="submit" id="pagar">Ir para o pagamento</button>
+          <p class="loja-erro" id="erro" role="alert" hidden></p>
+          <p class="note">Pagamento processado pelo Mercado Pago. Seus dados de cartão não passam pelo nosso site. Nota fiscal em todas as vendas.</p>
+        </aside>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <img src="/img/logo-escuro.png" alt="DL Electronic" width="859" height="548" class="foot-logo">
+    <div>
+      <p>DL Electronic Solutions LTDA · CNPJ 66.814.414/0001-62</p>
+      <p><a href="https://www.mercadolivre.com.br/pagina/dlelectronic" target="_blank" rel="noopener">Loja oficial no Mercado Livre</a> · <a href="/politicas/">Trocas, devoluções e garantia</a> · <a class="js-wa" data-wa-msg="Olá! Vim pelo site da DL Electronic." href="https://wa.me/5514998714561" target="_blank" rel="noopener">WhatsApp (14) 99871-4561</a></p>
+    </div>
+  </div>
+</footer>
+<script src="/produtos.js?v=20261128b"></script>
+<script src="/app.js?v=20261128b"></script>
+<script src="/carrinho/carrinho.js?v=20261128b"></script>
+</body>
+</html>

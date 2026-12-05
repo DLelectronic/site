@@ -1,0 +1,79 @@
+# Publica o servidor de checkout (ferramentas/checkout) no Cloudflare Workers.
+# Configuração e segredos: ferramentas/checkout/README.md
+name: Publicar checkout
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["ferramentas/checkout/**"]
+
+concurrency:
+  group: checkout
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar configuração
+        id: cfg
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$T" ]; then
+            echo "Checkout ainda não configurado (falta CLOUDFLARE_API_TOKEN). Nada a fazer."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.ok == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.cfg.outputs.ok == 'true'
+        with:
+          node-version: 22
+
+      - name: Publicar no Cloudflare
+        if: steps.cfg.outputs.ok == 'true'
+        working-directory: ferramentas/checkout
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MP_ACCESS_TOKEN: ${{ secrets.MP_ACCESS_TOKEN }}
+          MP_WEBHOOK_SECRET: ${{ secrets.MP_WEBHOOK_SECRET }}
+          ME_TOKEN: ${{ secrets.ME_TOKEN }}
+          ADMIN_SENHA: ${{ secrets.ADMIN_SENHA }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
+          MP_MODO: ${{ vars.MP_MODO }}
+          ME_AMBIENTE: ${{ vars.ME_AMBIENTE }}
+          BAIXAR_ESTOQUE_ML: ${{ vars.BAIXAR_ESTOQUE_ML }}
+          ORIGEM_CEP: ${{ vars.ORIGEM_CEP }}
+          ME_USER_AGENT: ${{ vars.ME_USER_AGENT }}
+        run: |
+          set -euo pipefail
+          W="npx --yes wrangler@4"
+          acha_kv() { $W kv namespace list | jq -r '[.[] | select(.title | test("dl-checkout-pedidos$"))][0].id // empty'; }
+          id="$(acha_kv)"
+          if [ -z "$id" ]; then $W kv namespace create dl-checkout-pedidos > /dev/null; id="$(acha_kv)"; fi
+          [ -n "$id" ] || { echo "Não consegui criar o KV de pedidos."; exit 1; }
+          sed -i "s/KV_ID/$id/" wrangler.toml
+
+          extra=()
+          for v in MP_MODO ME_AMBIENTE BAIXAR_ESTOQUE_ML ORIGEM_CEP ME_USER_AGENT; do
+            val="${!v:-}"
+            if [ -n "$val" ]; then extra+=(--var "$v:$val"); fi
+          done
+          $W deploy "${extra[@]}" 2>&1 | tee "$RUNNER_TEMP/deploy.log"
+
+          python3 -c 'import json,os; n=["MP_ACCESS_TOKEN","MP_WEBHOOK_SECRET","ME_TOKEN","ADMIN_SENHA","TELEGRAM_TOKEN","TELEGRAM_CHAT_ID","GH_DISPATCH_TOKEN"]; print(json.dumps({k: os.environ[k].strip() for k in n if os.environ.get(k,"").strip()}))' > "$RUNNER_TEMP/segredos.json"
+          $W secret bulk "$RUNNER_TEMP/segredos.json"
+          rm -f "$RUNNER_TEMP/segredos.json"
+
+          url="$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1 || true)"
+          echo "Servidor publicado: ${url:-veja o endereço no painel da Cloudflare}"
+          if [ -n "$url" ]; then curl -fsS "$url/saude" || true; fi
