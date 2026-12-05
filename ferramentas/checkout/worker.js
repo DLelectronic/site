@@ -1,0 +1,446 @@
+/* Servidor de checkout da DL Electronic (Cloudflare Worker).
+
+   O site é estático (GitHub Pages); este servidor faz o que o navegador não pode:
+   - recalcula preço e frete aqui, sem confiar nos valores enviados pelo navegador;
+   - cota o frete no Melhor Envio;
+   - cria o pagamento no Mercado Pago (Checkout Pro) e devolve o link;
+   - recebe o aviso de pagamento do Mercado Pago, confere o valor e marca o pedido como pago;
+   - avisa a DL (Telegram, opcional) e pede a baixa de estoque no ML (opcional, desligada).
+
+   Rotas:
+     GET  /saude                 estado e modo (teste/produção)
+     POST /frete                 { cep, itens:[{id,qtd}] } -> opções de frete
+     POST /pedido                cria o pedido e devolve { pedido, token, url } do Mercado Pago
+     GET  /pedido/<id>?t=<token> situação do pedido (sem dados pessoais)
+     POST /webhook/mp            avisos do Mercado Pago
+     GET  /admin                 lista de pedidos (senha ADMIN_SENHA)
+
+   Configuração (veja README.md desta pasta): segredos MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET,
+   ME_TOKEN, ADMIN_SENHA, TELEGRAM_TOKEN, TELEGRAM_CHAT_ID, GH_DISPATCH_TOKEN;
+   variáveis SITE_URL, MP_MODO, ME_AMBIENTE, ME_USER_AGENT, ORIGEM_CEP, BAIXAR_ESTOQUE_ML, GH_REPO;
+   KV PEDIDOS. */
+
+const MP_API = "https://api.mercadopago.com";
+const LIMITE_ITENS = 10, LIMITE_QTD = 5;
+
+export default {
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url);
+    const cors = corsHeaders(req, env);
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    try {
+      const r = await rotear(req, env, ctx, url);
+      for (const [k, v] of Object.entries(cors)) r.headers.set(k, v);
+      return r;
+    } catch (e) {
+      const status = e instanceof ErroCliente ? 400 : 500;
+      if (status === 500) console.log("erro:", e && e.stack || e);
+      return json({ erro: status === 400 ? e.message : "Erro interno. Tente de novo em instantes." }, status, cors);
+    }
+  },
+};
+
+async function rotear(req, env, ctx, url) {
+  const p = url.pathname.replace(/\/+$/, "") || "/";
+  if (p === "/saude") return json({ ok: true, mp: modoMP(env), frete: env.ME_AMBIENTE || "sandbox" });
+  if (p === "/frete" && req.method === "POST") return json(await rotaFrete(await corpo(req), env));
+  if (p === "/pedido" && req.method === "POST") return json(await rotaPedido(await corpo(req), env, url));
+  if (p.startsWith("/pedido/") && req.method === "GET") return rotaStatus(p.slice(8), url.searchParams.get("t"), env);
+  if (p === "/webhook/mp" && req.method === "POST") return rotaWebhook(req, env, ctx, url);
+  if (p === "/admin" && req.method === "GET") return rotaAdmin(req, env);
+  return json({ erro: "não encontrado" }, 404);
+}
+
+/* ---------------- utilidades ---------------- */
+
+class ErroCliente extends Error {}
+const falha = (m) => { throw new ErroCliente(m); };
+
+function json(dados, status = 200, extra = {}) {
+  return new Response(JSON.stringify(dados), {
+    status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra },
+  });
+}
+
+function corsHeaders(req, env) {
+  const origem = req.headers.get("origin") || "";
+  const site = siteUrl(env);
+  const ok = origem === site || origem === site.replace("://", "://www.") ||
+    /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origem);
+  return ok ? {
+    "access-control-allow-origin": origem, "vary": "origin",
+    "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type",
+  } : {};
+}
+
+async function corpo(req) {
+  const t = await req.text();
+  if (t.length > 20000) falha("Pedido grande demais.");
+  try { return JSON.parse(t); } catch { falha("Dados inválidos."); }
+}
+
+const siteUrl = (env) => (env.SITE_URL || "https://dlelectronic.com.br").replace(/\/+$/, "");
+const modoMP = (env) => (env.MP_MODO === "producao" ? "producao" : "teste");
+const soDigitos = (s) => String(s == null ? "" : s).replace(/\D+/g, "");
+const dinheiro = (v) => Math.round(v * 100) / 100;
+const brl = (v) => "R$ " + dinheiro(v).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
+function aleatorio(n) {
+  const b = new Uint8Array(n); crypto.getRandomValues(b);
+  return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+function novoId() {
+  const d = new Date(Date.now() - 3 * 3600e3); // horário de Brasília
+  const ymd = d.toISOString().slice(2, 10).replace(/-/g, "");
+  const letras = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const b = new Uint8Array(5); crypto.getRandomValues(b);
+  return "DL" + ymd + "-" + [...b].map((x) => letras[x % letras.length]).join("");
+}
+
+/* ---------------- catálogo (lido do próprio site) ---------------- */
+
+let cacheCat = null;
+
+async function catalogo(env) {
+  if (cacheCat && Date.now() - cacheCat.t < 60e3) return cacheCat.v;
+  const base = siteUrl(env), nc = "?nc=" + Date.now();
+  const [js, ck, st] = await Promise.all([
+    fetch(base + "/produtos.js" + nc).then((r) => { if (!r.ok) throw new Error("produtos.js " + r.status); return r.text(); }),
+    fetch(base + "/checkout.json" + nc).then((r) => { if (!r.ok) throw new Error("checkout.json " + r.status); return r.json(); }),
+    fetch(base + "/ml-status.json" + nc).then((r) => (r.ok ? r.json() : { itens: {} })).catch(() => ({ itens: {} })),
+  ]);
+  const v = { produtos: lerProdutos(js), cfg: ck, ml: (st && st.itens) || {} };
+  cacheCat = { t: Date.now(), v };
+  return v;
+}
+
+/* Lê os campos de cada produto de produtos.js sem executar o arquivo.
+   Mesmo recorte por bloco usado por ferramentas/sincronizar_ml.py. */
+export function lerProdutos(js) {
+  const ini = js.indexOf("DL_PRODUTOS");
+  const texto = ini >= 0 ? js.slice(ini) : js;
+  const re = /\{\s*id:\s*"([^"]+)"/g;
+  const pos = [];
+  let m;
+  while ((m = re.exec(texto))) pos.push([m.index, m[1]]);
+  const out = {};
+  pos.forEach(([i, id], k) => {
+    const b = texto.slice(i, k + 1 < pos.length ? pos[k + 1][0] : texto.length);
+    const num = (campo) => { const x = b.match(new RegExp("(?<![A-Za-z])" + campo + ":\\s*([\\d.]+)")); return x ? Number(x[1]) : null; };
+    const str = (campo) => { const x = b.match(new RegExp("(?<![A-Za-z])" + campo + ':\\s*"((?:[^"\\\\]|\\\\.)*)"')); return x ? x[1].replace(/\\(.)/g, "$1") : null; };
+    out[id] = {
+      id, nome: str("nome") || id, marca: str("marca"),
+      preco: num("preco"), precoDireto: num("precoDireto"), precoCartao: num("precoCartao"),
+      prazo: num("prazo"), chegando: str("chegando"),
+      esgotado: /(?<![A-Za-z])esgotado:\s*true/.test(b), soDireto: /(?<![A-Za-z])soDireto:\s*true/.test(b),
+    };
+  });
+  return out;
+}
+
+export function precoItem(p, forma, cfg) {
+  if (forma === "cartao") return p.precoCartao || Math.round(p.precoDireto * (cfg.fatorCartao || 1.05) / 5) * 5;
+  return p.precoDireto;
+}
+
+/* Confere a lista enviada pelo navegador e devolve os itens com preço e nome do catálogo. */
+function conferirItens(lista, cat, forma) {
+  if (!Array.isArray(lista) || !lista.length) falha("Carrinho vazio.");
+  if (lista.length > LIMITE_ITENS) falha("Itens demais no carrinho.");
+  const vistos = new Set();
+  return lista.map((it) => {
+    const id = String(it && it.id || "");
+    const qtd = Number(it && it.qtd);
+    const p = cat.produtos[id];
+    if (!p || vistos.has(id)) falha("Produto inválido no carrinho.");
+    vistos.add(id);
+    if (!Number.isInteger(qtd) || qtd < 1 || qtd > LIMITE_QTD) falha("Quantidade inválida para " + p.nome + ".");
+    if (!p.precoDireto || (cat.cfg.semCarrinho || []).includes(id)) falha(p.nome + " não está à venda pelo site. Fale com a gente pelo WhatsApp.");
+    if (p.chegando) falha(p.nome + " ainda está chegando. Reserve pelo WhatsApp.");
+    const ml = cat.ml[id];
+    if ((p.esgotado && !p.soDireto) || (ml && ml.disponivel === false && !p.prazo)) falha(p.nome + " está esgotado no momento.");
+    const envio = { ...(cat.cfg.envioPadrao || {}), ...((cat.cfg.envio || {})[id] || {}) };
+    return { id, nome: p.nome, qtd, unit: forma ? precoItem(p, forma, cat.cfg) : p.precoDireto, prazo: p.prazo || 0, envio, ref: p.precoDireto };
+  });
+}
+
+/* ---------------- frete (Melhor Envio) ---------------- */
+
+async function cotarFrete(cep, itens, env) {
+  cep = soDigitos(cep);
+  if (cep.length !== 8) falha("CEP inválido.");
+  if (!env.ME_TOKEN || !env.ORIGEM_CEP) throw new Error("Melhor Envio não configurado (ME_TOKEN/ORIGEM_CEP).");
+  const base = env.ME_AMBIENTE === "producao" ? "https://melhorenvio.com.br" : "https://sandbox.melhorenvio.com.br";
+  const r = await fetch(base + "/api/v2/me/shipment/calculate", {
+    method: "POST",
+    headers: {
+      "accept": "application/json", "content-type": "application/json",
+      "authorization": "Bearer " + env.ME_TOKEN, "user-agent": env.ME_USER_AGENT || "DL Electronic checkout",
+    },
+    body: JSON.stringify({
+      from: { postal_code: soDigitos(env.ORIGEM_CEP) }, to: { postal_code: cep },
+      products: itens.map((it) => ({
+        id: it.id, quantity: it.qtd, weight: it.envio.peso, length: it.envio.c, width: it.envio.l, height: it.envio.a,
+        insurance_value: it.ref,
+      })),
+      options: { receipt: false, own_hand: false },
+    }),
+  });
+  if (!r.ok) { console.log("melhor envio", r.status, (await r.text()).slice(0, 300)); throw new Error("Falha na cotação do frete."); }
+  const lista = await r.json();
+  const manuseio = Math.max(...itens.map((it) => it.prazo || 0));
+  return (Array.isArray(lista) ? lista : [])
+    .filter((o) => !o.error && (o.custom_price || o.price))
+    .map((o) => ({
+      id: String(o.id), nome: o.name, empresa: (o.company && o.company.name) || "",
+      preco: dinheiro(Number(o.custom_price || o.price)),
+      prazo: Number(o.custom_delivery_time || o.delivery_time) || null,
+      encomenda: manuseio || 0,
+    }))
+    .sort((a, b) => a.preco - b.preco);
+}
+
+async function rotaFrete(b, env) {
+  const cat = await catalogo(env);
+  const itens = conferirItens(b.itens, cat, null);
+  const opcoes = await cotarFrete(b.cep, itens, env);
+  if (!opcoes.length) falha("Nenhuma transportadora atende esse CEP com esses itens. Fale com a gente pelo WhatsApp.");
+  return { opcoes, postagemDias: cat.cfg.postagemDias || 2 };
+}
+
+/* ---------------- pedido ---------------- */
+
+export function cpfValido(c) {
+  c = soDigitos(c);
+  if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
+  for (const n of [9, 10]) {
+    let s = 0;
+    for (let i = 0; i < n; i++) s += Number(c[i]) * (n + 1 - i);
+    if (((s * 10) % 11) % 10 !== Number(c[n])) return false;
+  }
+  return true;
+}
+
+export function cnpjValido(c) {
+  c = soDigitos(c);
+  if (c.length !== 14 || /^(\d)\1+$/.test(c)) return false;
+  const calc = (n) => {
+    const pesos = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const s = pesos.reduce((a, p, i) => a + Number(c[i]) * p, 0);
+    const r = s % 11;
+    return r < 2 ? 0 : 11 - r;
+  };
+  return calc(12) === Number(c[12]) && calc(13) === Number(c[13]);
+}
+
+function conferirComprador(c) {
+  c = c || {};
+  const t = (v, max = 120) => String(v == null ? "" : v).trim().replace(/\s+/g, " ").slice(0, max);
+  const o = {
+    nome: t(c.nome), email: t(c.email).toLowerCase(), doc: soDigitos(c.doc), telefone: soDigitos(c.telefone),
+    cep: soDigitos(c.cep), rua: t(c.rua), numero: t(c.numero, 20), complemento: t(c.complemento, 60),
+    bairro: t(c.bairro, 80), cidade: t(c.cidade, 80), uf: t(c.uf, 2).toUpperCase(),
+  };
+  if (o.nome.length < 5 || !o.nome.includes(" ")) falha("Informe o nome completo (ou a razão social).");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(o.email)) falha("E-mail inválido.");
+  if (!(o.doc.length === 11 ? cpfValido(o.doc) : cnpjValido(o.doc))) falha("CPF ou CNPJ inválido.");
+  if (o.telefone.length < 10 || o.telefone.length > 11) falha("Telefone com DDD inválido.");
+  if (o.cep.length !== 8) falha("CEP inválido.");
+  if (!o.rua || !o.numero || !o.bairro || !o.cidade || !/^[A-Z]{2}$/.test(o.uf)) falha("Endereço incompleto.");
+  return o;
+}
+
+async function rotaPedido(b, env, url) {
+  if (!env.PEDIDOS) throw new Error("KV PEDIDOS não configurado.");
+  if (!env.MP_ACCESS_TOKEN) throw new Error("MP_ACCESS_TOKEN não configurado.");
+  const forma = b.forma === "cartao" ? "cartao" : b.forma === "pix" ? "pix" : falha("Escolha a forma de pagamento.");
+  if (b.aceite !== true) falha("É preciso aceitar as políticas da loja.");
+  const cat = await catalogo(env);
+  const itens = conferirItens(b.itens, cat, forma);
+  const comp = conferirComprador(b.comprador);
+
+  // frete: cota de novo aqui e usa o valor do servidor
+  const opcoes = await cotarFrete(comp.cep, itens, env);
+  const frete = opcoes.find((o) => o.id === String(b.frete));
+  if (!frete) falha("A opção de frete mudou. Calcule o frete de novo.");
+
+  const subtotal = dinheiro(itens.reduce((s, it) => s + it.unit * it.qtd, 0));
+  const total = dinheiro(subtotal + frete.preco);
+  const id = novoId(), token = aleatorio(12), site = siteUrl(env);
+  const volta = `${site}/pedido/?id=${encodeURIComponent(id)}&t=${token}`;
+  const [primeiro, ...resto] = comp.nome.split(" ");
+
+  const pref = {
+    items: [
+      ...itens.map((it) => ({ id: it.id, title: it.nome.slice(0, 250), quantity: it.qtd, unit_price: it.unit, currency_id: "BRL", category_id: "electronics" })),
+      { id: "frete", title: `Frete ${frete.empresa} ${frete.nome}`.trim(), quantity: 1, unit_price: frete.preco, currency_id: "BRL" },
+    ],
+    payer: {
+      name: primeiro, surname: resto.join(" "), email: comp.email,
+      identification: { type: comp.doc.length === 11 ? "CPF" : "CNPJ", number: comp.doc },
+      phone: { area_code: comp.telefone.slice(0, 2), number: comp.telefone.slice(2) },
+      address: { zip_code: comp.cep, street_name: comp.rua, street_number: comp.numero },
+    },
+    external_reference: id,
+    metadata: { pedido: id },
+    notification_url: `${url.origin}/webhook/mp`,
+    back_urls: { success: volta, pending: volta, failure: volta },
+    auto_return: "approved",
+    statement_descriptor: "DLELECTRONIC",
+    binary_mode: false,
+    expires: true,
+    expiration_date_to: new Date(Date.now() + 48 * 3600e3).toISOString(),
+    payment_methods: forma === "pix"
+      ? { excluded_payment_types: [{ id: "credit_card" }, { id: "debit_card" }, { id: "prepaid_card" }, { id: "ticket" }], installments: 1 }
+      : { excluded_payment_types: [{ id: "bank_transfer" }], installments: cat.cfg.parcelas || 12 },
+  };
+
+  const r = await fetch(MP_API + "/checkout/preferences", {
+    method: "POST",
+    headers: { "content-type": "application/json", "authorization": "Bearer " + env.MP_ACCESS_TOKEN, "x-idempotency-key": id },
+    body: JSON.stringify(pref),
+  });
+  const resp = await r.json().catch(() => ({}));
+  if (!r.ok) { console.log("mp preferência", r.status, JSON.stringify(resp).slice(0, 400)); throw new Error("Falha ao criar o pagamento."); }
+  const link = modoMP(env) === "producao" ? resp.init_point : (resp.sandbox_init_point || resp.init_point);
+
+  const pedido = {
+    id, token, criado: new Date().toISOString(), modo: modoMP(env), forma, status: "aguardando",
+    itens: itens.map(({ id, nome, qtd, unit, prazo }) => ({ id, nome, qtd, unit, prazo })),
+    frete, subtotal, total, comprador: comp, preferencia: resp.id, pagamentos: {},
+  };
+  await env.PEDIDOS.put("pedido:" + id, JSON.stringify(pedido));
+  return { pedido: id, token, url: link, total };
+}
+
+async function rotaStatus(id, token, env) {
+  const raw = env.PEDIDOS && /^DL\d{6}-[A-Z0-9]{5}$/.test(id) ? await env.PEDIDOS.get("pedido:" + id) : null;
+  const p = raw && JSON.parse(raw);
+  if (!p || !token || token !== p.token) return json({ erro: "Pedido não encontrado." }, 404);
+  return json({
+    id: p.id, status: p.status, forma: p.forma, total: p.total, criado: p.criado, modo: p.modo,
+    itens: p.itens.map((i) => ({ nome: i.nome, qtd: i.qtd, prazo: i.prazo })),
+    frete: { empresa: p.frete.empresa, nome: p.frete.nome, prazo: p.frete.prazo },
+  });
+}
+
+/* ---------------- aviso do Mercado Pago ---------------- */
+
+async function assinaturaOk(req, env, dataId) {
+  if (!env.MP_WEBHOOK_SECRET) return true; // sem segredo: a consulta ao pagamento abaixo já é a conferência
+  const sig = req.headers.get("x-signature") || "";
+  const reqId = req.headers.get("x-request-id") || "";
+  const partes = Object.fromEntries(sig.split(",").map((x) => x.trim().split("=")));
+  if (!partes.ts || !partes.v1) return false;
+  let manifesto = "";
+  if (dataId) manifesto += `id:${/^[a-z0-9]+$/i.test(dataId) ? dataId.toLowerCase() : dataId};`;
+  if (reqId) manifesto += `request-id:${reqId};`;
+  manifesto += `ts:${partes.ts};`;
+  const chave = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.MP_WEBHOOK_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", chave, new TextEncoder().encode(manifesto));
+  const hex = [...new Uint8Array(mac)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return hex === partes.v1;
+}
+
+async function rotaWebhook(req, env, ctx, url) {
+  const b = await req.json().catch(() => ({}));
+  const tipo = b.type || url.searchParams.get("type") || url.searchParams.get("topic");
+  const pagId = String((b.data && b.data.id) || url.searchParams.get("data.id") || url.searchParams.get("id") || "");
+  if (tipo !== "payment" || !/^\d+$/.test(pagId)) return json({ ok: true, ignorado: true });
+  if (!(await assinaturaOk(req, env, url.searchParams.get("data.id") || pagId))) return json({ erro: "assinatura" }, 401);
+
+  const r = await fetch(`${MP_API}/v1/payments/${pagId}`, { headers: { authorization: "Bearer " + env.MP_ACCESS_TOKEN } });
+  if (!r.ok) { console.log("mp pagamento", pagId, r.status); return json({ erro: "pagamento" }, 502); }
+  const pg = await r.json();
+  const id = pg.external_reference;
+  const raw = id && await env.PEDIDOS.get("pedido:" + id);
+  if (!raw) return json({ ok: true, semPedido: true });
+  const p = JSON.parse(raw);
+
+  p.pagamentos[pagId] = {
+    status: pg.status, detalhe: pg.status_detail, valor: pg.transaction_amount,
+    metodo: pg.payment_method_id, tipo: pg.payment_type_id, parcelas: pg.installments, data: pg.date_last_updated,
+  };
+  const aprovadoAgora = !p.pago && pg.status === "approved";
+  if (aprovadoAgora) {
+    if (Number(pg.transaction_amount) + 0.01 >= p.total) {
+      p.pago = true; p.status = "pago"; p.pagoEm = pg.date_approved || new Date().toISOString();
+    } else {
+      p.status = "verificar"; // valor pago menor que o total do pedido
+    }
+  } else if (!p.pago) {
+    if (["pending", "in_process", "authorized"].includes(pg.status)) p.status = "pendente";
+    else if (["rejected", "cancelled"].includes(pg.status)) p.status = "recusado";
+  } else if (["refunded", "charged_back"].includes(pg.status)) {
+    p.status = "estornado";
+  }
+  await env.PEDIDOS.put("pedido:" + id, JSON.stringify(p));
+
+  if (aprovadoAgora && p.pago) ctx.waitUntil(depoisDoPagamento(p, env));
+  else if (aprovadoAgora) ctx.waitUntil(avisar(env, `⚠️ Pedido ${p.id}: pagamento aprovado de ${brl(pg.transaction_amount)}, menor que o total ${brl(p.total)}. Conferir antes de enviar.`));
+  return json({ ok: true });
+}
+
+async function depoisDoPagamento(p, env) {
+  const c = p.comprador;
+  const linhas = [
+    `✅ Pedido pago ${p.id}${p.modo === "teste" ? " (TESTE)" : ""}`,
+    ...p.itens.map((i) => `• ${i.qtd}× ${i.nome} — ${brl(i.unit)}`),
+    `Frete: ${p.frete.empresa} ${p.frete.nome} ${brl(p.frete.preco)}`,
+    `Total: ${brl(p.total)} (${p.forma === "pix" ? "Pix" : "cartão/boleto"})`,
+    "", `${c.nome} · ${c.doc.length === 11 ? "CPF" : "CNPJ"} ${c.doc}`, `${c.email} · ${c.telefone}`,
+    `${c.rua}, ${c.numero}${c.complemento ? " – " + c.complemento : ""} – ${c.bairro}`, `${c.cidade}/${c.uf} – CEP ${c.cep}`,
+  ];
+  await Promise.allSettled([avisar(env, linhas.join("\n")), baixarEstoqueML(p, env)]);
+}
+
+async function avisar(env, texto) {
+  if (!env.TELEGRAM_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+  await fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/sendMessage`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: texto }),
+  });
+}
+
+/* Pede ao GitHub Actions (workflow "Baixar estoque no ML") para reduzir a quantidade dos anúncios.
+   Desligado até BAIXAR_ESTOQUE_ML = "sim". Vai só o código do pedido e os itens, sem dados do comprador. */
+async function baixarEstoqueML(p, env) {
+  if (env.BAIXAR_ESTOQUE_ML !== "sim" || !env.GH_DISPATCH_TOKEN || p.modo !== "producao") return;
+  const r = await fetch(`https://api.github.com/repos/${env.GH_REPO || "DLelectronic/site"}/dispatches`, {
+    method: "POST",
+    headers: {
+      "authorization": "Bearer " + env.GH_DISPATCH_TOKEN, "accept": "application/vnd.github+json",
+      "user-agent": "dl-checkout", "content-type": "application/json",
+    },
+    body: JSON.stringify({ event_type: "venda-site", client_payload: { pedido: p.id, itens: p.itens.map((i) => ({ id: i.id, qtd: i.qtd })) } }),
+  });
+  if (!r.ok) await avisar(env, `⚠️ Pedido ${p.id}: não consegui pedir a baixa de estoque no ML (GitHub ${r.status}). Baixe manualmente.`);
+}
+
+/* ---------------- painel simples ---------------- */
+
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+async function rotaAdmin(req, env) {
+  const auth = req.headers.get("authorization") || "";
+  const senha = auth.startsWith("Basic ") ? (atob(auth.slice(6)).split(":").slice(1).join(":")) : "";
+  if (!env.ADMIN_SENHA || senha !== env.ADMIN_SENHA) {
+    return new Response("Senha necessária", { status: 401, headers: { "www-authenticate": 'Basic realm="Pedidos DL"' } });
+  }
+  const lista = await env.PEDIDOS.list({ prefix: "pedido:" });
+  const pedidos = (await Promise.all(lista.keys.map((k) => env.PEDIDOS.get(k.name)))).filter(Boolean).map((x) => JSON.parse(x))
+    .sort((a, b) => b.criado.localeCompare(a.criado)).slice(0, 100);
+  const linhas = pedidos.map((p) => {
+    const c = p.comprador;
+    return `<tr class="${esc(p.status)}"><td>${esc(p.id)}${p.modo === "teste" ? " <small>teste</small>" : ""}<br><small>${esc(new Date(p.criado).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }))}</small></td>
+<td><b>${esc(p.status)}</b><br><small>${esc(p.forma)}</small></td>
+<td>${p.itens.map((i) => `${i.qtd}× ${esc(i.nome)}`).join("<br>")}<br><small>${esc(p.frete.empresa)} ${esc(p.frete.nome)} ${brl(p.frete.preco)}</small></td>
+<td>${brl(p.total)}</td>
+<td>${esc(c.nome)}<br><small>${esc(c.doc)} · ${esc(c.email)} · ${esc(c.telefone)}<br>${esc(c.rua)}, ${esc(c.numero)} ${esc(c.complemento)} – ${esc(c.bairro)} – ${esc(c.cidade)}/${esc(c.uf)} – ${esc(c.cep)}</small></td></tr>`;
+  }).join("");
+  const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pedidos DL</title>
+<style>body{font:14px system-ui,sans-serif;margin:16px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:8px;vertical-align:top;text-align:left}small{color:#666}.pago td{background:#eef7e6}.verificar td{background:#fff4d6}</style>
+<h1>Pedidos do site</h1><table><tr><th>Pedido</th><th>Situação</th><th>Itens</th><th>Total</th><th>Comprador</th></tr>${linhas || '<tr><td colspan="5">Nenhum pedido ainda.</td></tr>'}</table>`;
+  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+}
