@@ -7,6 +7,10 @@ on:
       cep:
         description: "CEP de destino para a cotação de teste"
         default: "01310100"
+      pedido:
+        description: "Também criar um pedido de teste no Mercado Pago (só em modo de teste)"
+        type: boolean
+        default: false
 
 jobs:
   testar:
@@ -26,3 +30,16 @@ jobs:
           curl -sS --retry 2 --retry-delay 10 --retry-all-errors -X POST "$api/frete" \
             -H 'content-type: application/json' -H 'origin: https://dlelectronic.com.br' \
             -d "{\"cep\":\"$cep\",\"itens\":[{\"id\":\"dop-107bv\",\"qtd\":1}]}"; echo
+      - name: Pedido de teste no Mercado Pago
+        if: github.event.inputs.pedido == 'true'
+        run: |
+          api=$(jq -r .api checkout.json)
+          modo=$(curl -sS "$api/saude" | jq -r .mp)
+          [ "$modo" = "teste" ] || { echo "Servidor em produção: pedido de teste não criado."; exit 0; }
+          frete=$(curl -sS -X POST "$api/frete" -H 'content-type: application/json' -H 'origin: https://dlelectronic.com.br' \
+            -d '{"cep":"01310100","itens":[{"id":"dop-107bv","qtd":1}]}' | jq -r '.opcoes[0].id')
+          curl -sS -X POST "$api/pedido" -H 'content-type: application/json' -H 'origin: https://dlelectronic.com.br' -d @- <<JSON | jq '{pedido, total, link: (.url // "" | sub("\\?.*"; "")), erro}'
+          {"forma":"pix","aceite":true,"frete":"$frete","itens":[{"id":"dop-107bv","qtd":1}],
+           "comprador":{"nome":"Cliente Teste","email":"comprador.teste@example.com","doc":"52998224725","telefone":"11987654321",
+             "cep":"01310100","rua":"Avenida Paulista","numero":"1000","complemento":"","bairro":"Bela Vista","cidade":"São Paulo","uf":"SP"}}
+          JSON
