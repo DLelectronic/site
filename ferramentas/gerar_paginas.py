@@ -158,6 +158,7 @@ def pagina(p):
     <img src="/img/logo-escuro.png" alt="DL Electronic" width="859" height="548" class="foot-logo">
     <div>
       <p>DL Electronic Solutions LTDA · CNPJ 66.814.414/0001-62</p>
+      <p>Rua São Gonçalo, 8-25 · Vila Altinópolis · Bauru/SP · CEP 17012-170</p>
       <p><a href="{e(cfg["loja"])}" target="_blank" rel="noopener">Loja oficial no Mercado Livre</a> · <a href="/politicas/">Trocas, devoluções e garantia</a> · <a class="js-wa" data-wa-msg="Olá! Vim pelo site da DL Electronic." href="https://wa.me/5514998714561" target="_blank" rel="noopener">WhatsApp (14) 99871-4561</a></p>
     </div>
   </div>
