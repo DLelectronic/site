@@ -1,0 +1,28 @@
+# Confere se o servidor de checkout responde e se a cotação de frete funciona.
+name: Testar checkout
+
+on:
+  workflow_dispatch:
+    inputs:
+      cep:
+        description: "CEP de destino para a cotação de teste"
+        default: "01310100"
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Saúde e frete
+        env:
+          CEP: ${{ github.event.inputs.cep }}
+        run: |
+          api=$(jq -r .api checkout.json)
+          [ -n "$api" ] || { echo "checkout.json sem api"; exit 1; }
+          cep=$(printf '%s' "$CEP" | tr -cd '0-9')
+          echo "== $api/saude"
+          curl -sS --retry 3 --retry-delay 10 --retry-all-errors "$api/saude"; echo
+          echo "== frete (1× DOP-107BV para $cep)"
+          curl -sS --retry 2 --retry-delay 10 --retry-all-errors -X POST "$api/frete" \
+            -H 'content-type: application/json' -H 'origin: https://dlelectronic.com.br' \
+            -d "{\"cep\":\"$cep\",\"itens\":[{\"id\":\"dop-107bv\",\"qtd\":1}]}"; echo

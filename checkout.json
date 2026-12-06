@@ -1,7 +1,7 @@
 {
   "_leia": "Configuração da compra pelo site. ativo=false: o carrinho só aparece em modo de teste (abra o site com ?teste=1; ?teste=0 desliga). api: endereço do servidor de checkout (Cloudflare Worker). Preço no Pix = precoDireto; no cartão = precoCartao do produto ou precoDireto × fatorCartao (arredondado de 5 em 5). envio: peso (kg) e caixa em cm (comprimento, largura, altura) de cada produto embalado. Valores estimados: confira com a balança e a trena.",
   "ativo": false,
-  "api": "",
+  "api": "https://dl-checkout.dlelectronic.workers.dev",
   "fatorCartao": 1.05,
   "parcelas": 12,
   "postagemDias": 2,
