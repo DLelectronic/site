@@ -143,7 +143,9 @@
       $("vazio").firstElementChild.textContent = "A compra pelo site ainda não está disponível. Compre pelo Mercado Livre ou pelo WhatsApp.";
       return;
     }
-    $("aviso-teste").hidden = !L.modoTeste();
+    var av = L.aviso();
+    $("aviso-teste").hidden = !av;
+    if (av === "previa") $("aviso-teste").textContent = "Pré-visualização: a compra pelo site ainda não está aberta ao público, mas os pagamentos são reais.";
     form.addEventListener("change", function (ev) { if (ev.target.name === "forma") render(); });
     $("calc-frete").onclick = cotar;
     $("cep").addEventListener("input", function () {

@@ -332,7 +332,10 @@
     }
     function salvar(c) { try { localStorage.setItem(CHAVE, JSON.stringify(c)); } catch (e) {} contador(); }
     function ativa() { var t = false; try { t = localStorage.getItem("dl_teste") === "1"; } catch (e) {} return !!(ck && (ck.ativo || t)); }
-    function modoTeste() { return !!(ck && !ck.ativo); }
+    /* "teste": servidor com credenciais de teste (nada é cobrado); "previa": carrinho ainda
+       escondido do público, mas o servidor já cobra de verdade; "": aberto ao público. */
+    function aviso() { return !ck || ck.ativo ? "" : (ck._mp === "producao" ? "previa" : "teste"); }
+    function modoTeste() { return aviso() === "teste"; }
     function vendavel(p) {
       return !!(p && p.precoDireto && !p.chegando && !(p.esgotado && !p.soDireto) && (ck.semCarrinho || []).indexOf(p.id) < 0);
     }
@@ -368,14 +371,22 @@
         location.href = "/carrinho/";
       });
       box.append(b, el("span", "buy-sub", "Pix " + brl.format(p.precoDireto) + " · cartão em até " + (ck.parcelas || 12) + "x ou boleto " + brl.format(precoCartao(p)) + " · frete calculado pelo CEP"));
-      if (modoTeste()) box.appendChild(el("span", "buy-sub buy-teste", "Modo de teste: pagamentos não são cobrados."));
+      if (aviso() === "teste") box.appendChild(el("span", "buy-sub buy-teste", "Modo de teste: pagamentos não são cobrados."));
+      if (aviso() === "previa") box.appendChild(el("span", "buy-sub buy-teste", "Pré-visualização: ainda não aberto ao público. Pagamentos são reais."));
       alvo.appendChild(box);
     }
     window.DLLoja = { ler: ler, salvar: salvar, adicionar: adicionar, ativa: ativa, modoTeste: modoTeste,
-      vendavel: vendavel, precoCartao: precoCartao, cfg: function () { return ck; }, botaoDetalhe: botaoDetalhe, pronto: null };
+      vendavel: vendavel, precoCartao: precoCartao, aviso: aviso, cfg: function () { return ck; }, botaoDetalhe: botaoDetalhe, pronto: null };
     window.DLLoja.pronto = fetch("/checkout.json?v=" + Math.floor(Date.now() / 60000), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { ck = j; contador(); botaoDetalhe(); return ck; })
+      .then(function (j) {
+        ck = j;
+        if (!ck || !ck.api || ck.ativo) return ck;
+        return fetch(ck.api.replace(/\/+$/, "") + "/saude", { cache: "no-store" })
+          .then(function (r) { return r.json(); }).then(function (sd) { ck._mp = sd.mp; return ck; })
+          .catch(function () { return ck; });
+      })
+      .then(function () { contador(); botaoDetalhe(); return ck; })
       .catch(function () { return null; });
   })();
 
