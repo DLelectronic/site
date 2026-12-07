@@ -48,6 +48,7 @@ async function rotear(req, env, ctx, url) {
   if (p.startsWith("/pedido/") && req.method === "GET") return rotaStatus(p.slice(8), url.searchParams.get("t"), env);
   if (p === "/webhook/mp" && req.method === "POST") return rotaWebhook(req, env, ctx, url);
   if (p === "/admin" && req.method === "GET") return rotaAdmin(req, env);
+  if (p === "/admin/simular" && req.method === "POST") return rotaSimular(req, env, ctx);
   return json({ erro: "não encontrado" }, 404);
 }
 
@@ -356,7 +357,13 @@ async function rotaWebhook(req, env, ctx, url) {
   const id = pg.external_reference;
   const raw = id && await env.PEDIDOS.get("pedido:" + id);
   if (!raw) return json({ ok: true, semPedido: true });
-  const p = JSON.parse(raw);
+  await aplicarPagamento(JSON.parse(raw), pagId, pg, env, ctx);
+  return json({ ok: true });
+}
+
+/* Atualiza o pedido com um pagamento consultado no Mercado Pago (ou simulado em modo de teste). */
+async function aplicarPagamento(p, pagId, pg, env, ctx) {
+  const id = p.id;
 
   p.pagamentos[pagId] = {
     status: pg.status, detalhe: pg.status_detail, valor: pg.transaction_amount,
@@ -379,7 +386,7 @@ async function rotaWebhook(req, env, ctx, url) {
 
   if (aprovadoAgora && p.pago) ctx.waitUntil(depoisDoPagamento(p, env));
   else if (aprovadoAgora) ctx.waitUntil(avisar(env, `⚠️ Pedido ${p.id}: pagamento aprovado de ${brl(pg.transaction_amount)}, menor que o total ${brl(p.total)}. Conferir antes de enviar.`));
-  return json({ ok: true });
+  return p;
 }
 
 async function depoisDoPagamento(p, env) {
@@ -422,12 +429,40 @@ async function baixarEstoqueML(p, env) {
 
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
-async function rotaAdmin(req, env) {
+function adminOk(req, env) {
   const auth = req.headers.get("authorization") || "";
-  const senha = auth.startsWith("Basic ") ? (atob(auth.slice(6)).split(":").slice(1).join(":")) : "";
-  if (!env.ADMIN_SENHA || senha !== env.ADMIN_SENHA) {
-    return new Response("Senha necessária", { status: 401, headers: { "www-authenticate": 'Basic realm="Pedidos DL"' } });
-  }
+  let senha = "";
+  try { senha = auth.startsWith("Basic ") ? atob(auth.slice(6)).split(":").slice(1).join(":") : ""; } catch { senha = ""; }
+  return !!env.ADMIN_SENHA && senha === env.ADMIN_SENHA;
+}
+const pedeSenha = () => new Response("Senha necessária", { status: 401, headers: { "www-authenticate": 'Basic realm="Pedidos DL"' } });
+
+/* Só em modo de teste: simula a resposta do Mercado Pago para um pedido (aprovado ou recusado),
+   passando pelo mesmo código do aviso real. Serve para testar sem contas de teste do MP. */
+async function rotaSimular(req, env, ctx) {
+  if (!adminOk(req, env)) return pedeSenha();
+  if (modoMP(env) !== "teste") return json({ erro: "Simulação só funciona em modo de teste." }, 403);
+  const tipo = req.headers.get("content-type") || "";
+  const dados = tipo.includes("json") ? await req.json().catch(() => ({})) : Object.fromEntries(await req.formData());
+  const raw = await env.PEDIDOS.get("pedido:" + String(dados.pedido || ""));
+  if (!raw) return json({ erro: "Pedido não encontrado." }, 404);
+  const p = JSON.parse(raw);
+  const status = dados.status === "rejected" ? "rejected" : "approved";
+  const pagId = "SIM" + Date.now();
+  const pg = {
+    status, status_detail: status === "approved" ? "accredited" : "cc_rejected_other_reason",
+    transaction_amount: p.total, payment_method_id: p.forma === "pix" ? "pix" : "master",
+    payment_type_id: p.forma === "pix" ? "bank_transfer" : "credit_card", installments: 1,
+    date_approved: new Date().toISOString(), date_last_updated: new Date().toISOString(),
+  };
+  const r = await aplicarPagamento(p, pagId, pg, env, ctx);
+  if (tipo.includes("json")) return json({ pedido: r.id, status: r.status });
+  return new Response(null, { status: 303, headers: { location: "/admin" } });
+}
+
+async function rotaAdmin(req, env) {
+  if (!adminOk(req, env)) return pedeSenha();
+  const teste = modoMP(env) === "teste";
   const lista = await env.PEDIDOS.list({ prefix: "pedido:" });
   const pedidos = (await Promise.all(lista.keys.map((k) => env.PEDIDOS.get(k.name)))).filter(Boolean).map((x) => JSON.parse(x))
     .sort((a, b) => b.criado.localeCompare(a.criado)).slice(0, 100);
@@ -436,11 +471,11 @@ async function rotaAdmin(req, env) {
     return `<tr class="${esc(p.status)}"><td>${esc(p.id)}${p.modo === "teste" ? " <small>teste</small>" : ""}<br><small>${esc(new Date(p.criado).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }))}</small></td>
 <td><b>${esc(p.status)}</b><br><small>${esc(p.forma)}</small></td>
 <td>${p.itens.map((i) => `${i.qtd}× ${esc(i.nome)}`).join("<br>")}<br><small>${esc(p.frete.empresa)} ${esc(p.frete.nome)} ${brl(p.frete.preco)}</small></td>
-<td>${brl(p.total)}</td>
+<td>${brl(p.total)}${teste && p.modo === "teste" && !p.pago ? `<form method="post" action="/admin/simular"><input type="hidden" name="pedido" value="${esc(p.id)}"><button name="status" value="approved">Simular pago</button> <button name="status" value="rejected">Simular recusa</button></form>` : ""}</td>
 <td>${esc(c.nome)}<br><small>${esc(c.doc)} · ${esc(c.email)} · ${esc(c.telefone)}<br>${esc(c.rua)}, ${esc(c.numero)} ${esc(c.complemento)} – ${esc(c.bairro)} – ${esc(c.cidade)}/${esc(c.uf)} – ${esc(c.cep)}</small></td></tr>`;
   }).join("");
   const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pedidos DL</title>
-<style>body{font:14px system-ui,sans-serif;margin:16px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:8px;vertical-align:top;text-align:left}small{color:#666}.pago td{background:#eef7e6}.verificar td{background:#fff4d6}</style>
-<h1>Pedidos do site</h1><table><tr><th>Pedido</th><th>Situação</th><th>Itens</th><th>Total</th><th>Comprador</th></tr>${linhas || '<tr><td colspan="5">Nenhum pedido ainda.</td></tr>'}</table>`;
+<style>body{font:14px system-ui,sans-serif;margin:16px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:8px;vertical-align:top;text-align:left}form{margin-top:6px}button{font:inherit;font-size:12px;padding:3px 8px;cursor:pointer}small{color:#666}.pago td{background:#eef7e6}.verificar td{background:#fff4d6}</style>
+<h1>Pedidos do site</h1>${teste ? "<p><b>Modo de teste.</b> Os botões “Simular” fazem o mesmo caminho do aviso do Mercado Pago, sem cobrar nada.</p>" : ""}<table><tr><th>Pedido</th><th>Situação</th><th>Itens</th><th>Total</th><th>Comprador</th></tr>${linhas || '<tr><td colspan="5">Nenhum pedido ainda.</td></tr>'}</table>`;
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 }

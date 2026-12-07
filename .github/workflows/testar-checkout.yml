@@ -30,16 +30,24 @@ jobs:
           curl -sS --retry 2 --retry-delay 10 --retry-all-errors -X POST "$api/frete" \
             -H 'content-type: application/json' -H 'origin: https://dlelectronic.com.br' \
             -d "{\"cep\":\"$cep\",\"itens\":[{\"id\":\"dop-107bv\",\"qtd\":1}]}"; echo
-      - name: Pedido de teste no Mercado Pago
+      - name: Pedido de teste no Mercado Pago (e pagamento simulado)
         if: github.event.inputs.pedido == 'true'
+        env:
+          SENHA: ${{ secrets.ADMIN_SENHA }}
         run: |
           api=$(jq -r .api checkout.json)
           modo=$(curl -sS "$api/saude" | jq -r .mp)
           [ "$modo" = "teste" ] || { echo "Servidor em produção: pedido de teste não criado."; exit 0; }
           frete=$(curl -sS -X POST "$api/frete" -H 'content-type: application/json' -H 'origin: https://dlelectronic.com.br' \
             -d '{"cep":"01310100","itens":[{"id":"dop-107bv","qtd":1}]}' | jq -r '.opcoes[0].id')
-          curl -sS -X POST "$api/pedido" -H 'content-type: application/json' -H 'origin: https://dlelectronic.com.br' -d @- <<JSON | jq '{pedido, total, link: (.url // "" | sub("\\?.*"; "")), erro}'
+          curl -sS -X POST "$api/pedido" -H 'content-type: application/json' -H 'origin: https://dlelectronic.com.br' -d @- <<JSON > "$RUNNER_TEMP/pedido.json"
           {"forma":"pix","aceite":true,"frete":"$frete","itens":[{"id":"dop-107bv","qtd":1}],
            "comprador":{"nome":"Cliente Teste","email":"comprador.teste@example.com","doc":"52998224725","telefone":"11987654321",
              "cep":"01310100","rua":"Avenida Paulista","numero":"1000","complemento":"","bairro":"Bela Vista","cidade":"São Paulo","uf":"SP"}}
           JSON
+          jq '{pedido, total, link: (.url // "" | sub("\\?.*"; "")), erro}' "$RUNNER_TEMP/pedido.json"
+          id=$(jq -r .pedido "$RUNNER_TEMP/pedido.json"); t=$(jq -r .token "$RUNNER_TEMP/pedido.json")
+          echo "== situação antes:"; curl -sS "$api/pedido/$id?t=$t" | jq -c '{id, status}'
+          echo "== simulando pagamento aprovado:"
+          curl -sS -u "teste:$SENHA" -X POST "$api/admin/simular" -H 'content-type: application/json' -d "{\"pedido\":\"$id\",\"status\":\"approved\"}"; echo
+          echo "== situação depois (o que a página /pedido/ mostra):"; curl -sS "$api/pedido/$id?t=$t" | jq -c '{id, status, total}'
