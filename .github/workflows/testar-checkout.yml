@@ -7,6 +7,10 @@ on:
       cep:
         description: "CEP de destino para a cotação de teste"
         default: "01310100"
+      diagnostico:
+        description: "Conferir de qual conta é o token do Mercado Pago (conta real ou de teste)"
+        type: boolean
+        default: false
       pedido:
         description: "Também criar um pedido de teste no Mercado Pago (só em modo de teste)"
         type: boolean
@@ -51,3 +55,12 @@ jobs:
           echo "== simulando pagamento aprovado:"
           curl -sS -u "teste:$SENHA" -X POST "$api/admin/simular" -H 'content-type: application/json' -d "{\"pedido\":\"$id\",\"status\":\"approved\"}"; echo
           echo "== situação depois (o que a página /pedido/ mostra):"; curl -sS "$api/pedido/$id?t=$t" | jq -c '{id, status, total}'
+      - name: Diagnóstico do token do Mercado Pago
+        if: github.event.inputs.diagnostico == 'true'
+        env:
+          MP: ${{ secrets.MP_ACCESS_TOKEN }}
+        run: |
+          t=$(printf '%s' "$MP" | tr -d '[:space:]')
+          echo "Prefixo do token: ${t%%-*}"
+          curl -sS https://api.mercadopago.com/users/me -H "Authorization: Bearer $t" \
+            | jq '{id, apelido: .nickname, conta_de_teste: ((.tags // []) | index("test_user") != null), tags, pais: .site_id}'
