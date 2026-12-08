@@ -292,3 +292,5 @@ a.btn[href*="mercadolivre"]:hover { background: #fff159; filter: none; }
   .loja-item img { width: 56px; height: 56px; }
   .loja-qtd { grid-column: 1 / -1; justify-content: flex-start; }
 }
+.buy-site-principal { margin-top: 0; padding-top: 0; border-top: 0; }
+.buy-direct .btn-wa-alt { margin-top: 8px; font-size: .875rem; padding-block: 9px; }

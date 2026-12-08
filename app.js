@@ -91,7 +91,7 @@
     }
     if (p.precoDireto && !p.soDireto && !p.esgotado) {
       var dir = el("p", "preco-wa");
-      dir.append(el("strong", null, brl.format(p.precoDireto)), el("span", null, " no WhatsApp · Pix"));
+      dir.append(el("strong", null, brl.format(p.precoDireto)), el("span", "preco-dir-txt", " no WhatsApp · Pix"));
       body.appendChild(dir);
     }
     body.appendChild(el("span", "card-link", "Ver detalhes →"));
@@ -370,10 +370,26 @@
         conta("carrinho/adicionar/" + p.id, "Carrinho – " + p.id, true);
         location.href = "/carrinho/";
       });
-      box.append(b, el("span", "buy-sub", "Pix " + brl.format(p.precoDireto) + " · cartão em até " + (ck.parcelas || 12) + "x ou boleto " + brl.format(precoCartao(p)) + " · frete calculado pelo CEP"));
+      var resumo = "Pix " + brl.format(p.precoDireto) + " · cartão em até " + (ck.parcelas || 12) + "x ou boleto " + brl.format(precoCartao(p)) + " · frete calculado pelo CEP";
+      var wa = alvo.querySelector(".btn-wa");
+      if (ck.ativo) {
+        /* aberto ao público: compra no site em destaque, WhatsApp como alternativa */
+        var sub = alvo.querySelector(".buy-sub");
+        if (sub) sub.textContent = resumo;
+        box.classList.add("buy-site-principal");
+        box.appendChild(b);
+        if (wa) { wa.className = "btn btn-ghost btn-wa-alt"; wa.textContent = "Prefiro comprar pelo WhatsApp"; alvo.insertBefore(box, wa); }
+        else alvo.appendChild(box);
+        return;
+      }
+      box.append(b, el("span", "buy-sub", resumo));
       if (aviso() === "teste") box.appendChild(el("span", "buy-sub buy-teste", "Modo de teste: pagamentos não são cobrados."));
       if (aviso() === "previa") box.appendChild(el("span", "buy-sub buy-teste", "Pré-visualização: ainda não aberto ao público. Pagamentos são reais."));
       alvo.appendChild(box);
+    }
+    function textosLista() {
+      if (!ck || !ck.ativo) return;
+      document.querySelectorAll(".preco-dir-txt").forEach(function (t) { t.textContent = " direto no site · Pix"; });
     }
     window.DLLoja = { ler: ler, salvar: salvar, adicionar: adicionar, ativa: ativa, modoTeste: modoTeste,
       vendavel: vendavel, precoCartao: precoCartao, aviso: aviso, cfg: function () { return ck; }, botaoDetalhe: botaoDetalhe, pronto: null };
@@ -386,7 +402,7 @@
           .then(function (r) { return r.json(); }).then(function (sd) { ck._mp = sd.mp; return ck; })
           .catch(function () { return ck; });
       })
-      .then(function () { contador(); botaoDetalhe(); return ck; })
+      .then(function () { contador(); botaoDetalhe(); textosLista(); return ck; })
       .catch(function () { return null; });
   })();
 

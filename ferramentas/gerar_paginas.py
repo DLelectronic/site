@@ -45,7 +45,7 @@ def pagina(p):
     url = f"{SITE}/produto/{p['id']}/"
     imgs = p.get("imgs") or [p["img"]]
     img_abs = [f"{SITE}/{i}" for i in imgs]
-    desc = f"{p['nome']} novo e lacrado. {p['resumo']} Compre pelo Mercado Livre ou direto pelo WhatsApp, com envio para todo o Brasil."
+    desc = f"{p['nome']} novo e lacrado. {p['resumo']} Compre pelo Mercado Livre ou direto no site, com Pix ou cartão e envio para todo o Brasil."
     preco_oferta = p.get("precoDireto") or p.get("preco")
 
     ld = {
