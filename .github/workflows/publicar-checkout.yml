@@ -50,6 +50,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          EMAIL_AVISOS: ${{ secrets.EMAIL_AVISOS }}
           MP_MODO: ${{ vars.MP_MODO }}
           ME_AMBIENTE: ${{ vars.ME_AMBIENTE }}
           BAIXAR_ESTOQUE_ML: ${{ vars.BAIXAR_ESTOQUE_ML }}
@@ -72,7 +73,7 @@ jobs:
           done
           $W deploy "${extra[@]}" 2>&1 | tee "$RUNNER_TEMP/deploy.log"
 
-          python3 -c 'import json,os; n=["MP_ACCESS_TOKEN","MP_WEBHOOK_SECRET","ME_TOKEN","ADMIN_SENHA","TELEGRAM_TOKEN","TELEGRAM_CHAT_ID","GH_DISPATCH_TOKEN","GMAIL_APP_PASSWORD"]; print(json.dumps({k: os.environ[k].strip() for k in n if os.environ.get(k,"").strip()}))' > "$RUNNER_TEMP/segredos.json"
+          python3 -c 'import json,os; n=["MP_ACCESS_TOKEN","MP_WEBHOOK_SECRET","ME_TOKEN","ADMIN_SENHA","TELEGRAM_TOKEN","TELEGRAM_CHAT_ID","GH_DISPATCH_TOKEN","GMAIL_APP_PASSWORD","EMAIL_AVISOS"]; print(json.dumps({k: os.environ[k].strip() for k in n if os.environ.get(k,"").strip()}))' > "$RUNNER_TEMP/segredos.json"
           $W secret bulk "$RUNNER_TEMP/segredos.json"
           rm -f "$RUNNER_TEMP/segredos.json"
 

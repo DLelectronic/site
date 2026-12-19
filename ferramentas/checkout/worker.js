@@ -19,6 +19,7 @@
    Configuração (veja README.md desta pasta): segredos MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET,
    ME_TOKEN, ADMIN_SENHA, TELEGRAM_TOKEN, TELEGRAM_CHAT_ID, GH_DISPATCH_TOKEN, GMAIL_APP_PASSWORD;
    variáveis SITE_URL, MP_MODO, ME_AMBIENTE, ME_USER_AGENT, ORIGEM_CEP, BAIXAR_ESTOQUE_ML, GH_REPO, EMAIL_DL;
+   segredo opcional EMAIL_AVISOS: e-mails que recebem os avisos de venda/estorno (a DL vai em cópia);
    KV PEDIDOS. */
 
 import { connect } from "cloudflare:sockets";
@@ -437,6 +438,9 @@ async function avisar(env, texto) {
    Sem a senha, não envia nada. */
 
 const emailDL = (env) => env.EMAIL_DL || "dlelectronic2025@gmail.com";
+/* Avisos de venda/estorno: EMAIL_AVISOS (segredo, um ou mais e-mails separados por vírgula) e a DL em cópia. */
+const emailsAvisos = (env) => [...new Set(String(env.EMAIL_AVISOS || "").split(/[,;\s]+/).filter(Boolean).concat(emailDL(env)))];
+const mascarar = (e) => e.replace(/^(.{2})[^@]*/, "$1***");
 const emailContato = (env) => env.EMAIL_CONTATO || "contato@dlelectronic.com.br"; // e-mail público, para o cliente responder
 
 function b64utf8(t) {
@@ -538,7 +542,7 @@ export function textoVenda(p, evento) {
 
 async function emailVenda(p, env, evento) {
   if (p.modo !== "producao") return;
-  await enviarComAviso(env, { para: emailDL(env), assunto: `${evento === "estorno" ? "Estorno" : "Venda"} no site ${p.id}`, texto: textoVenda(p, evento) });
+  await enviarComAviso(env, { para: emailsAvisos(env), assunto: `${evento === "estorno" ? "Estorno" : "Venda"} no site ${p.id}`, texto: textoVenda(p, evento) });
 }
 
 /* Confirmação para o comprador (Decreto 7.962, art. 4º, III). */
@@ -667,8 +671,9 @@ async function rotaTesteEmail(req, env) {
   if (!adminOk(req, env)) return pedeSenha();
   if (!env.GMAIL_APP_PASSWORD) return json({ ok: false, erro: "GMAIL_APP_PASSWORD não configurado" });
   try {
-    const ok = await enviarEmail(env, { para: emailDL(env), assunto: "Teste de e-mail do site DL", texto: "E-mail de teste do servidor de checkout. Pode apagar.\n" + new Date().toISOString() });
-    return json({ ok, para: emailDL(env) });
+    const para = emailsAvisos(env);
+    const ok = await enviarEmail(env, { para, assunto: "Teste de e-mail do site DL", texto: "E-mail de teste do servidor de checkout. Pode apagar.\n" + new Date().toISOString() });
+    return json({ ok, para: para.map(mascarar) }); /* mascarado: a resposta aparece no log público do GitHub Actions */
   } catch (e) {
     return json({ ok: false, erro: String(e && e.message || e).slice(0, 300) });
   }
