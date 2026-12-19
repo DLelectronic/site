@@ -18,6 +18,12 @@
     "dtk-delta":            { "peso": 0.3, "c": 15, "l": 12, "a": 12 },
     "hikrobot-sc3016c":     { "peso": 1.0, "c": 22, "l": 16, "a": 14 },
     "hikrobot-mv-cs016":    { "peso": 0.6, "c": 18, "l": 14, "a": 12 },
+    "hikrobot-cs016-10gc":     { "peso": 0.4, "c": 18, "l": 14, "a": 12 },
+    "hikrobot-cs016-10gc-kit": { "peso": 0.9, "c": 25, "l": 18, "a": 12 },
+    "hikrobot-cs050-10gc":     { "peso": 0.4, "c": 18, "l": 14, "a": 12 },
+    "hikrobot-cs050-10gc-kit": { "peso": 1.2, "c": 25, "l": 20, "a": 14 },
+    "hikrobot-cs020-10gc":     { "peso": 0.4, "c": 18, "l": 14, "a": 12 },
+    "hikrobot-cs060-10gc":     { "peso": 0.4, "c": 18, "l": 14, "a": 12 },
     "topping-dx5-ii":       { "peso": 1.9, "c": 32, "l": 25, "a": 15 },
     "topping-dx3-pro-plus": { "peso": 1.9, "c": 32, "l": 25, "a": 15 }
   }
