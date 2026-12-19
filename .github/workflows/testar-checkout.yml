@@ -11,6 +11,10 @@ on:
         description: "Conferir de qual conta é o token do Mercado Pago (conta real ou de teste)"
         type: boolean
         default: false
+      email:
+        description: "Enviar um e-mail de teste para a caixa da DL"
+        type: boolean
+        default: false
       pedido:
         description: "Também criar um pedido de teste no Mercado Pago (só em modo de teste)"
         type: boolean
@@ -64,3 +68,10 @@ jobs:
           echo "Prefixo do token: ${t%%-*}"
           curl -sS https://api.mercadopago.com/users/me -H "Authorization: Bearer $t" \
             | jq '{id, apelido: .nickname, conta_de_teste: ((.tags // []) | index("test_user") != null), tags, pais: .site_id}'
+      - name: E-mail de teste
+        if: github.event.inputs.email == 'true'
+        env:
+          SENHA: ${{ secrets.ADMIN_SENHA }}
+        run: |
+          api=$(jq -r .api checkout.json)
+          curl -sS -u "teste:$SENHA" -X POST "$api/admin/teste-email"; echo

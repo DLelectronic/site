@@ -53,6 +53,7 @@ async function rotear(req, env, ctx, url) {
   if (p === "/solicitacao" && req.method === "POST") return json(await rotaSolicitacao(await corpo(req), env, ctx));
   if (p === "/admin" && req.method === "GET") return rotaAdmin(req, env);
   if (p === "/admin/simular" && req.method === "POST") return rotaSimular(req, env, ctx);
+  if (p === "/admin/teste-email" && req.method === "POST") return rotaTesteEmail(req, env);
   return json({ erro: "não encontrado" }, 404);
 }
 
@@ -657,6 +658,18 @@ async function rotaSimular(req, env, ctx) {
   const r = await aplicarPagamento(p, pagId, pg, env, ctx);
   if (tipo.includes("json")) return json({ pedido: r.id, status: r.status });
   return new Response(null, { status: 303, headers: { location: "/admin" } });
+}
+
+/* Envia um e-mail de teste para a caixa da DL e devolve o resultado (para conferir a senha de app). */
+async function rotaTesteEmail(req, env) {
+  if (!adminOk(req, env)) return pedeSenha();
+  if (!env.GMAIL_APP_PASSWORD) return json({ ok: false, erro: "GMAIL_APP_PASSWORD não configurado" });
+  try {
+    const ok = await enviarEmail(env, { para: emailDL(env), assunto: "Teste de e-mail do site DL", texto: "E-mail de teste do servidor de checkout. Pode apagar.\n" + new Date().toISOString() });
+    return json({ ok, para: emailDL(env) });
+  } catch (e) {
+    return json({ ok: false, erro: String(e && e.message || e).slice(0, 300) });
+  }
 }
 
 async function rotaAdmin(req, env) {
