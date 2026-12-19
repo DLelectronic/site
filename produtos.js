@@ -253,7 +253,7 @@ window.DL_PRODUTOS = [
       ["Display", "LCD de alta resolução"],
       ["Temperatura de operação", "0 a 50 °C"]
     ],
-    preco: 250, precoDireto: 278, estoque: 2, img: "img/dtk4848-v2.jpg",
+    preco: 250, precoDireto: 225, estoque: 2, img: "img/dtk4848-v2.jpg",
     link: "https://www.mercadolivre.com.br/controlador-de-temperatura-dtk-delta/up/MLBU3805211573?pdp_filters=item_id%3AMLB4484937175" },
 
   { id: "hikrobot-sc3016c", nome: "Câmera Inteligente Hikrobot MV-SC3016C-06M-WBN — Sensor de Visão 1,6 MP Colorido", cat: "Visão", marca: "Hikrobot",
@@ -323,7 +323,7 @@ window.DL_PRODUTOS = [
       ["Sistemas", "Windows, Linux e macOS"],
       ["Certificações", "CE, FCC, RoHS, KC"]
     ],
-    preco: 1295, precoDireto: 2201, estoque: 0, img: "img/hikrobot-mv-cs016.jpg",
+    preco: 1295, precoDireto: 1165, estoque: 0, img: "img/hikrobot-mv-cs016.jpg",
     link: "https://www.mercadolivre.com.br/camera-industrial-hikrobot-mvcs01610uc-usb-30-16mp/up/MLBU4473594818?pdp_filters=item_id%3AMLB7267176056" },
 
   { id: "topping-dx5-ii", nome: "TOPPING DX5 II", cat: "Áudio", marca: "TOPPING", pagina: true,
