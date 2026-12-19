@@ -434,6 +434,7 @@ async function avisar(env, texto) {
    Sem a senha, não envia nada. */
 
 const emailDL = (env) => env.EMAIL_DL || "dlelectronic2025@gmail.com";
+const emailContato = (env) => env.EMAIL_CONTATO || "contato@dlelectronic.com.br"; // e-mail público, para o cliente responder
 
 function b64utf8(t) {
   const b = new TextEncoder().encode(t);
@@ -556,13 +557,13 @@ export function textoCliente(p, env) {
     `Políticas de compra, troca e privacidade: ${site}/politicas/`, "",
     "DL Electronic Solutions LTDA · CNPJ 66.814.414/0001-62",
     "Rua São Gonçalo, 8-25 · Vila Altinópolis · Bauru/SP · CEP 17012-170",
-    `WhatsApp (14) 99871-4561 · ${emailDL(env)}`,
+    `WhatsApp (14) 99871-4561 · ${emailContato(env)}`,
   ].join("\n");
 }
 
 async function emailCliente(p, env) {
   if (p.modo !== "producao") return;
-  await enviarComAviso(env, { para: p.comprador.email, assunto: `Pedido ${p.id} confirmado — DL Electronic`, texto: textoCliente(p, env), responderPara: emailDL(env) });
+  await enviarComAviso(env, { para: p.comprador.email, assunto: `Pedido ${p.id} confirmado — DL Electronic`, texto: textoCliente(p, env), responderPara: emailContato(env) });
 }
 
 /* ---------------- cancelamento e arrependimento pelo site ---------------- */
@@ -601,8 +602,8 @@ async function rotaSolicitacao(b, env, ctx) {
     avisar(env, "📝 " + resumo),
     enviarComAviso(env, { para: emailDL(env), assunto: `Solicitação no site ${protocolo}`, texto: resumo, responderPara: s.email }),
     confere ? enviarComAviso(env, {
-      para: s.email, assunto: `Recebemos sua solicitação ${protocolo} — DL Electronic`, responderPara: emailDL(env),
-      texto: `Olá, ${s.nome.split(" ")[0]}!\n\nRecebemos sua solicitação (${nomes[s.tipo].toLowerCase()}) referente ao pedido ${s.pedido}.\nProtocolo: ${protocolo}\n\nVamos responder em até 2 dias úteis com as instruções. O reembolso, quando houver, é feito pelo mesmo meio de pagamento.\n\nDL Electronic Solutions LTDA · CNPJ 66.814.414/0001-62\nWhatsApp (14) 99871-4561 · ${emailDL(env)}`,
+      para: s.email, assunto: `Recebemos sua solicitação ${protocolo} — DL Electronic`, responderPara: emailContato(env),
+      texto: `Olá, ${s.nome.split(" ")[0]}!\n\nRecebemos sua solicitação (${nomes[s.tipo].toLowerCase()}) referente ao pedido ${s.pedido}.\nProtocolo: ${protocolo}\n\nVamos responder em até 2 dias úteis com as instruções. O reembolso, quando houver, é feito pelo mesmo meio de pagamento.\n\nDL Electronic Solutions LTDA · CNPJ 66.814.414/0001-62\nWhatsApp (14) 99871-4561 · ${emailContato(env)}`,
     }) : null,
   ]));
   return { protocolo, confere };
