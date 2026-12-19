@@ -26,6 +26,7 @@
     $("entrega").textContent = "Entrega: " + [d.frete.empresa, d.frete.nome].join(" ").trim() + (d.frete.prazo ? ", até " + d.frete.prazo + " dias úteis após a postagem" : "");
     $("total").textContent = brl.format(d.total) + (d.forma === "pix" ? " no Pix" : " no cartão/boleto");
     $("detalhes").hidden = false;
+    $("link-cancelar").href = "/cancelar/?pedido=" + encodeURIComponent(d.id);
     if (d.status === "pago" || d.status === "pendente") { try { localStorage.removeItem("dl_carrinho"); } catch (e) {} }
     return d.status;
   }

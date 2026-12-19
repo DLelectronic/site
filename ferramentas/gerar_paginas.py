@@ -159,6 +159,7 @@ def pagina(p):
     <div>
       <p>DL Electronic Solutions LTDA · CNPJ 66.814.414/0001-62</p>
       <p>Rua São Gonçalo, 8-25 · Vila Altinópolis · Bauru/SP · CEP 17012-170</p>
+      <p><a href="/politicas/#privacidade">Privacidade</a> · <a href="/politicas/#entrega">Entrega e pagamento</a> · <a href="/politicas/#cancelamento">Cancelamento</a> · <a href="/cancelar/">Cancelar ou desistir da compra</a> · E-mail: <a href="mailto:dlelectronic2025@gmail.com">dlelectronic2025@gmail.com</a></p>
       <p><a href="{e(cfg["loja"])}" target="_blank" rel="noopener">Loja oficial no Mercado Livre</a> · <a href="/politicas/">Trocas, devoluções e garantia</a> · <a class="js-wa" data-wa-msg="Olá! Vim pelo site da DL Electronic." href="https://wa.me/5514998714561" target="_blank" rel="noopener">WhatsApp (14) 99871-4561</a></p>
     </div>
   </div>
@@ -179,6 +180,8 @@ hoje = datetime.date.today().isoformat()
 urls = [(SITE + "/", hoje)]
 if os.path.exists(os.path.join(RAIZ, "politicas", "index.html")):
     urls.append((SITE + "/politicas/", hoje))
+if os.path.exists(os.path.join(RAIZ, "cancelar", "index.html")):
+    urls.append((SITE + "/cancelar/", hoje))
 for p in itens:
     if not p.get("pagina"):
         continue

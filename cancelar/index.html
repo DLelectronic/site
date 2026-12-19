@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cancelar ou desistir da compra | DL Electronic</title>
+<meta name="description" content="Peça o cancelamento do pedido antes do envio ou a desistência da compra em até 7 dias após o recebimento. Protocolo na hora.">
+<link rel="canonical" href="https://dlelectronic.com.br/cancelar/">
+<link rel="icon" href="/img/favicon.png" type="image/png">
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="/style.css?v=20261208a">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="/" aria-label="DL Electronic — início"><img src="/img/logo-escuro.png" alt="DL Electronic Hardwares" width="859" height="548"></a>
+    <nav class="nav" aria-label="Seções">
+      <a href="/#produtos">Produtos</a>
+      <a href="/#servicos">Serviços</a>
+      <a href="/#como-comprar">Como comprar</a>
+      <a href="/#sobre">Sobre</a>
+      <a class="btn btn-sm" href="https://www.mercadolivre.com.br/pagina/dlelectronic" target="_blank" rel="noopener">Loja no Mercado Livre</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="section loja">
+    <div class="wrap loja-wrap loja-pedido">
+      <h1>Cancelar ou desistir da compra</h1>
+      <p>Use este formulário para <strong>cancelar um pedido antes do envio</strong> ou para <strong>desistir da compra em até 7 dias após o recebimento</strong> (direito de arrependimento, art. 49 do Código de Defesa do Consumidor). Você recebe um número de protocolo na hora. Veja as <a href="/politicas/">políticas de troca, devolução e reembolso</a>.</p>
+      <form id="form-sol" class="loja-bloco" novalidate>
+        <div class="loja-campos">
+          <label class="loja-campo loja-larga">O que você quer fazer?
+            <select name="tipo" required>
+              <option value="cancelar">Cancelar o pedido (ainda não recebi)</option>
+              <option value="arrependimento">Desistir da compra (recebi há até 7 dias)</option>
+              <option value="outro">Outra solicitação (troca, garantia, dúvida)</option>
+            </select>
+          </label>
+          <label class="loja-campo">Número do pedido <input name="pedido" placeholder="DL261207-XXXXX" maxlength="20" autocomplete="off"></label>
+          <label class="loja-campo">E-mail usado na compra <input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+          <label class="loja-campo">Seu nome <input name="nome" required maxlength="120" autocomplete="name"></label>
+          <label class="loja-campo">Telefone com DDD <input name="telefone" type="tel" maxlength="16" autocomplete="tel"></label>
+          <label class="loja-campo loja-larga">Mensagem (opcional) <textarea name="mensagem" rows="4" maxlength="1500"></textarea></label>
+          <label class="loja-isca" aria-hidden="true">Não preencha <input name="website" tabindex="-1" autocomplete="off"></label>
+        </div>
+        <button class="btn" type="submit" id="enviar">Enviar solicitação</button>
+        <p class="loja-erro" id="erro" role="alert" hidden></p>
+      </form>
+      <div id="ok" class="loja-bloco" hidden>
+        <h2>Solicitação recebida</h2>
+        <p>Protocolo: <strong id="protocolo"></strong></p>
+        <p id="ok-txt"></p>
+      </div>
+      <p class="note">Comprou pelo Mercado Livre? Nesse caso, use a devolução do próprio Mercado Livre.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <img src="/img/logo-escuro.png" alt="DL Electronic" width="859" height="548" class="foot-logo">
+    <div>
+      <p>DL Electronic Solutions LTDA · CNPJ 66.814.414/0001-62</p>
+      <p>Rua São Gonçalo, 8-25 · Vila Altinópolis · Bauru/SP · CEP 17012-170</p>
+      <p><a href="/politicas/#privacidade">Privacidade</a> · <a href="/politicas/#entrega">Entrega e pagamento</a> · <a href="/politicas/#cancelamento">Cancelamento</a> · <a href="/cancelar/">Cancelar ou desistir da compra</a> · E-mail: <a href="mailto:dlelectronic2025@gmail.com">dlelectronic2025@gmail.com</a></p>
+      <p><a href="https://www.mercadolivre.com.br/pagina/dlelectronic" target="_blank" rel="noopener">Loja oficial no Mercado Livre</a> · <a href="/politicas/">Trocas, devoluções e garantia</a> · <a class="js-wa" data-wa-msg="Olá! Vim pelo site da DL Electronic." href="https://wa.me/5514998714561" target="_blank" rel="noopener">WhatsApp (14) 99871-4561</a></p>
+    </div>
+  </div>
+</footer>
+<script src="/produtos.js?v=20261208a"></script>
+<script src="/app.js?v=20261208a"></script>
+<script src="/cancelar/cancelar.js?v=20261208a"></script>
+</body>
+</html>

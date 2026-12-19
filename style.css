@@ -294,3 +294,6 @@ a.btn[href*="mercadolivre"]:hover { background: #fff159; filter: none; }
 }
 .buy-site-principal { margin-top: 0; padding-top: 0; border-top: 0; }
 .buy-direct .btn-wa-alt { margin-top: 8px; font-size: .875rem; padding-block: 9px; }
+.loja-campo select, .loja-campo textarea { font: inherit; font-size: 1rem; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 8px; background: #fff; color: var(--fg); }
+.loja-isca { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+#form-sol .btn { margin-top: 16px; }

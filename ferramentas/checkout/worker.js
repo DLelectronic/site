@@ -13,12 +13,15 @@
      POST /pedido                cria o pedido e devolve { pedido, token, url } do Mercado Pago
      GET  /pedido/<id>?t=<token> situação do pedido (sem dados pessoais)
      POST /webhook/mp            avisos do Mercado Pago
+     POST /solicitacao           pedido de cancelamento ou arrependimento feito pelo site (Decreto 7.962, art. 5º)
      GET  /admin                 lista de pedidos (senha ADMIN_SENHA)
 
    Configuração (veja README.md desta pasta): segredos MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET,
-   ME_TOKEN, ADMIN_SENHA, TELEGRAM_TOKEN, TELEGRAM_CHAT_ID, GH_DISPATCH_TOKEN;
-   variáveis SITE_URL, MP_MODO, ME_AMBIENTE, ME_USER_AGENT, ORIGEM_CEP, BAIXAR_ESTOQUE_ML, GH_REPO;
+   ME_TOKEN, ADMIN_SENHA, TELEGRAM_TOKEN, TELEGRAM_CHAT_ID, GH_DISPATCH_TOKEN, GMAIL_APP_PASSWORD;
+   variáveis SITE_URL, MP_MODO, ME_AMBIENTE, ME_USER_AGENT, ORIGEM_CEP, BAIXAR_ESTOQUE_ML, GH_REPO, EMAIL_DL;
    KV PEDIDOS. */
+
+import { connect } from "cloudflare:sockets";
 
 const MP_API = "https://api.mercadopago.com";
 const LIMITE_ITENS = 10, LIMITE_QTD = 5;
@@ -47,6 +50,7 @@ async function rotear(req, env, ctx, url) {
   if (p === "/pedido" && req.method === "POST") return json(await rotaPedido(await corpo(req), env, url));
   if (p.startsWith("/pedido/") && req.method === "GET") return rotaStatus(p.slice(8), url.searchParams.get("t"), env);
   if (p === "/webhook/mp" && req.method === "POST") return rotaWebhook(req, env, ctx, url);
+  if (p === "/solicitacao" && req.method === "POST") return json(await rotaSolicitacao(await corpo(req), env, ctx));
   if (p === "/admin" && req.method === "GET") return rotaAdmin(req, env);
   if (p === "/admin/simular" && req.method === "POST") return rotaSimular(req, env, ctx);
   return json({ erro: "não encontrado" }, 404);
@@ -131,13 +135,22 @@ export function lerProdutos(js) {
     const num = (campo) => { const x = b.match(new RegExp("(?<![A-Za-z])" + campo + ":\\s*([\\d.]+)")); return x ? Number(x[1]) : null; };
     const str = (campo) => { const x = b.match(new RegExp("(?<![A-Za-z])" + campo + ':\\s*"((?:[^"\\\\]|\\\\.)*)"')); return x ? x[1].replace(/\\(.)/g, "$1") : null; };
     out[id] = {
-      id, nome: str("nome") || id, marca: str("marca"),
+      id, nome: str("nome") || id, marca: str("marca"), modelo: str("modelo"),
       preco: num("preco"), precoDireto: num("precoDireto"), precoCartao: num("precoCartao"),
       prazo: num("prazo"), chegando: str("chegando"),
       esgotado: /(?<![A-Za-z])esgotado:\s*true/.test(b), soDireto: /(?<![A-Za-z])soDireto:\s*true/.test(b),
     };
   });
   return out;
+}
+
+/* Modelo a partir do nome ("IHM Delta DOP-107DV com Ethernet" -> "DOP-107DV"), ou o campo modelo do produto. */
+export function modeloDe(p) {
+  if (p.modelo) return p.modelo;
+  let n = p.nome || "";
+  const i = p.marca ? n.toLowerCase().indexOf(p.marca.toLowerCase() + " ") : -1;
+  if (i >= 0) n = n.slice(i + p.marca.length + 1);
+  return n.split(/ — | - | com /)[0].trim();
 }
 
 export function precoItem(p, forma, cfg) {
@@ -162,7 +175,7 @@ function conferirItens(lista, cat, forma) {
     const ml = cat.ml[id];
     if ((p.esgotado && !p.soDireto) || (ml && ml.disponivel === false && !p.prazo)) falha(p.nome + " está esgotado no momento.");
     const envio = { ...(cat.cfg.envioPadrao || {}), ...((cat.cfg.envio || {})[id] || {}) };
-    return { id, nome: p.nome, qtd, unit: forma ? precoItem(p, forma, cat.cfg) : p.precoDireto, prazo: p.prazo || 0, envio, ref: p.precoDireto };
+    return { id, nome: p.nome, marca: p.marca || "", modelo: modeloDe(p), qtd, unit: forma ? precoItem(p, forma, cat.cfg) : p.precoDireto, prazo: p.prazo || 0, envio, ref: p.precoDireto };
   });
 }
 
@@ -308,7 +321,7 @@ async function rotaPedido(b, env, url) {
 
   const pedido = {
     id, token, criado: new Date().toISOString(), modo: modoMP(env), forma, status: "aguardando",
-    itens: itens.map(({ id, nome, qtd, unit, prazo }) => ({ id, nome, qtd, unit, prazo })),
+    itens: itens.map(({ id, nome, marca, modelo, qtd, unit, prazo }) => ({ id, nome, marca, modelo, qtd, unit, prazo })),
     frete, subtotal, total, comprador: comp, preferencia: resp.id, pagamentos: {},
   };
   await env.PEDIDOS.put("pedido:" + id, JSON.stringify(pedido));
@@ -370,6 +383,7 @@ async function aplicarPagamento(p, pagId, pg, env, ctx) {
     metodo: pg.payment_method_id, tipo: pg.payment_type_id, parcelas: pg.installments, data: pg.date_last_updated,
   };
   const aprovadoAgora = !p.pago && pg.status === "approved";
+  let estornoAgora = false;
   if (aprovadoAgora) {
     if (Number(pg.transaction_amount) + 0.01 >= p.total) {
       p.pago = true; p.status = "pago"; p.pagoEm = pg.date_approved || new Date().toISOString();
@@ -379,12 +393,13 @@ async function aplicarPagamento(p, pagId, pg, env, ctx) {
   } else if (!p.pago) {
     if (["pending", "in_process", "authorized"].includes(pg.status)) p.status = "pendente";
     else if (["rejected", "cancelled"].includes(pg.status)) p.status = "recusado";
-  } else if (["refunded", "charged_back"].includes(pg.status)) {
-    p.status = "estornado";
+  } else if (["refunded", "charged_back"].includes(pg.status) && p.status !== "estornado") {
+    p.status = "estornado"; p.estornadoEm = new Date().toISOString(); estornoAgora = true;
   }
   await env.PEDIDOS.put("pedido:" + id, JSON.stringify(p));
 
   if (aprovadoAgora && p.pago) ctx.waitUntil(depoisDoPagamento(p, env));
+  else if (estornoAgora) ctx.waitUntil(depoisDoEstorno(p, env));
   else if (aprovadoAgora) ctx.waitUntil(avisar(env, `⚠️ Pedido ${p.id}: pagamento aprovado de ${brl(pg.transaction_amount)}, menor que o total ${brl(p.total)}. Conferir antes de enviar.`));
   return p;
 }
@@ -399,7 +414,11 @@ async function depoisDoPagamento(p, env) {
     "", `${c.nome} · ${c.doc.length === 11 ? "CPF" : "CNPJ"} ${c.doc}`, `${c.email} · ${c.telefone}`,
     `${c.rua}, ${c.numero}${c.complemento ? " – " + c.complemento : ""} – ${c.bairro}`, `${c.cidade}/${c.uf} – CEP ${c.cep}`,
   ];
-  await Promise.allSettled([avisar(env, linhas.join("\n")), baixarEstoqueML(p, env)]);
+  await Promise.allSettled([avisar(env, linhas.join("\n")), baixarEstoqueML(p, env), emailVenda(p, env, "venda"), emailCliente(p, env)]);
+}
+
+async function depoisDoEstorno(p, env) {
+  await Promise.allSettled([avisar(env, `↩️ Pedido ${p.id} estornado (${brl(p.total)}).`), emailVenda(p, env, "estorno")]);
 }
 
 async function avisar(env, texto) {
@@ -408,6 +427,185 @@ async function avisar(env, texto) {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: texto }),
   });
+}
+
+/* ---------------- e-mail (Gmail por SMTP) ----------------
+   Envia pela conta EMAIL_DL (padrão dlelectronic2025@gmail.com) com a senha de app GMAIL_APP_PASSWORD.
+   Sem a senha, não envia nada. */
+
+const emailDL = (env) => env.EMAIL_DL || "dlelectronic2025@gmail.com";
+
+function b64utf8(t) {
+  const b = new TextEncoder().encode(t);
+  let s = "";
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+export function montarMensagem({ de, para, assunto, texto, responderPara }) {
+  const corpoB64 = b64utf8(texto).replace(/.{1,76}/g, "$&\r\n");
+  return [
+    `From: =?UTF-8?B?${b64utf8("DL Electronic")}?= <${de}>`,
+    `To: ${[].concat(para).join(", ")}`,
+    responderPara ? `Reply-To: ${responderPara}` : null,
+    `Subject: =?UTF-8?B?${b64utf8(assunto)}?=`,
+    `Date: ${new Date().toUTCString()}`,
+    `Message-ID: <${aleatorio(12)}@dlelectronic.com.br>`,
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    corpoB64,
+  ].filter((x) => x !== null).join("\r\n");
+}
+
+export async function enviarEmail(env, msg, conectar = connect) {
+  const senha = String(env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
+  if (!senha) return false;
+  const de = emailDL(env);
+  const para = [].concat(msg.para).filter((x) => /^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]{2,}$/.test(x));
+  if (!para.length) return false;
+  const sock = conectar({ hostname: "smtp.gmail.com", port: 465 }, { secureTransport: "on" });
+  const w = sock.writable.getWriter(), r = sock.readable.getReader();
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  let buf = "";
+  async function resposta() {
+    for (;;) {
+      const linhas = buf.split("\r\n");
+      for (let i = 0; i < linhas.length - 1; i++) {
+        if (/^\d{3} /.test(linhas[i])) {
+          buf = linhas.slice(i + 1).join("\r\n");
+          return { code: Number(linhas[i].slice(0, 3)), texto: linhas.slice(0, i + 1).join(" ") };
+        }
+      }
+      const { value, done } = await r.read();
+      if (done) throw new Error("SMTP encerrou a conexão");
+      buf += dec.decode(value, { stream: true });
+    }
+  }
+  async function cmd(linha, ok) {
+    if (linha != null) await w.write(enc.encode(linha + "\r\n"));
+    const res = await resposta();
+    if (!ok.includes(res.code)) throw new Error("SMTP: " + res.texto.slice(0, 200));
+    return res;
+  }
+  try {
+    await cmd(null, [220]);
+    await cmd("EHLO dl-checkout", [250]);
+    await cmd("AUTH PLAIN " + btoa("\0" + de + "\0" + senha), [235]);
+    await cmd(`MAIL FROM:<${de}>`, [250]);
+    for (const d of para) await cmd(`RCPT TO:<${d}>`, [250, 251]);
+    await cmd("DATA", [354]);
+    const m = montarMensagem({ ...msg, de, para }).replace(/\r\n\./g, "\r\n..");
+    await cmd(m + "\r\n.", [250]);
+    await w.write(enc.encode("QUIT\r\n")).catch(() => {});
+    return true;
+  } finally {
+    try { await sock.close(); } catch { /* já fechado */ }
+  }
+}
+
+async function enviarComAviso(env, msg) {
+  try { return await enviarEmail(env, msg); }
+  catch (e) { console.log("email:", e && e.message); await avisar(env, "⚠️ Falha ao enviar e-mail: " + msg.assunto); return false; }
+}
+
+const tipoItem = (i) => (i.prazo ? "Encomenda" : "Estoque");
+
+/* Venda ou estorno para a caixa da DL, no formato lido pelo app Controle de vendas. Só pedidos reais. */
+export function textoVenda(p, evento) {
+  const c = p.comprador;
+  const dados = {
+    evento, pedido: p.id, pagoEm: p.pagoEm || null, status: p.status, forma: p.forma, total: p.total,
+    frete: { empresa: p.frete.empresa, nome: p.frete.nome, preco: p.frete.preco },
+    cliente: { nome: c.nome, doc: c.doc, email: c.email, telefone: c.telefone, cidade: c.cidade, uf: c.uf },
+    itens: p.itens.map((i) => ({ id: i.id, marca: i.marca || "", modelo: i.modelo || "", nome: i.nome, qtd: i.qtd, unit: i.unit, tipo: tipoItem(i) })),
+  };
+  const resumo = [
+    `${evento === "estorno" ? "Estorno" : "Venda"} no site — pedido ${p.id}`,
+    ...p.itens.map((i) => `${i.qtd}× ${i.nome} — ${brl(i.unit)} (${tipoItem(i)})`),
+    `Frete: ${p.frete.empresa} ${p.frete.nome} ${brl(p.frete.preco)}`,
+    `Total: ${brl(p.total)} (${p.forma === "pix" ? "Pix" : "cartão/boleto"})`,
+    `Cliente: ${c.nome} · ${c.doc.length === 11 ? "CPF" : "CNPJ"} ${c.doc} · ${c.email} · ${c.telefone}`,
+    `Entrega: ${c.rua}, ${c.numero}${c.complemento ? " – " + c.complemento : ""} – ${c.bairro} – ${c.cidade}/${c.uf} – CEP ${c.cep}`,
+  ];
+  return resumo.join("\n") + "\n\n---JSON---\n" + JSON.stringify(dados) + "\n---FIM---\n";
+}
+
+async function emailVenda(p, env, evento) {
+  if (p.modo !== "producao") return;
+  await enviarComAviso(env, { para: emailDL(env), assunto: `${evento === "estorno" ? "Estorno" : "Venda"} no site ${p.id}`, texto: textoVenda(p, evento) });
+}
+
+/* Confirmação para o comprador (Decreto 7.962, art. 4º, III). */
+export function textoCliente(p, env) {
+  const c = p.comprador, site = siteUrl(env);
+  const encomenda = Math.max(0, ...p.itens.map((i) => i.prazo || 0));
+  return [
+    `Olá, ${c.nome.split(" ")[0]}!`, "",
+    `Recebemos o pagamento do seu pedido ${p.id}. Obrigado pela compra.`, "",
+    ...p.itens.map((i) => `${i.qtd}× ${i.nome} — ${brl(i.unit)}`),
+    `Frete: ${p.frete.empresa} ${p.frete.nome} — ${brl(p.frete.preco)}`,
+    `Total pago: ${brl(p.total)} (${p.forma === "pix" ? "Pix" : "cartão/boleto"})`, "",
+    encomenda ? `Prazo: item sob encomenda, envio em até ${encomenda} dias, mais o prazo da transportadora (${p.frete.prazo || "?"} dias úteis).`
+      : `Prazo: postagem em até 2 dias úteis, mais o prazo da transportadora (${p.frete.prazo || "?"} dias úteis).`,
+    `Entrega em: ${c.rua}, ${c.numero}${c.complemento ? " – " + c.complemento : ""} – ${c.bairro} – ${c.cidade}/${c.uf} – CEP ${c.cep}`, "",
+    "A nota fiscal e o código de rastreio seguem por e-mail quando o pedido for postado.",
+    `Acompanhe o pedido: ${site}/pedido/?id=${encodeURIComponent(p.id)}&t=${p.token}`,
+    `Cancelar ou desistir da compra: ${site}/cancelar/`,
+    `Políticas de compra, troca e privacidade: ${site}/politicas/`, "",
+    "DL Electronic Solutions LTDA · CNPJ 66.814.414/0001-62",
+    "Rua São Gonçalo, 8-25 · Vila Altinópolis · Bauru/SP · CEP 17012-170",
+    `WhatsApp (14) 99871-4561 · ${emailDL(env)}`,
+  ].join("\n");
+}
+
+async function emailCliente(p, env) {
+  if (p.modo !== "producao") return;
+  await enviarComAviso(env, { para: p.comprador.email, assunto: `Pedido ${p.id} confirmado — DL Electronic`, texto: textoCliente(p, env), responderPara: emailDL(env) });
+}
+
+/* ---------------- cancelamento e arrependimento pelo site ---------------- */
+
+async function rotaSolicitacao(b, env, ctx) {
+  if (!env.PEDIDOS) throw new Error("KV PEDIDOS não configurado.");
+  if (b.website) return { protocolo: "SOL-0", confere: false }; // campo-isca contra robôs
+  const t = (v, max) => String(v == null ? "" : v).trim().slice(0, max);
+  const s = {
+    tipo: ["cancelar", "arrependimento", "outro"].includes(b.tipo) ? b.tipo : falha("Escolha o tipo de solicitação."),
+    pedido: t(b.pedido, 20).toUpperCase(), nome: t(b.nome, 120), email: t(b.email, 120).toLowerCase(),
+    telefone: soDigitos(b.telefone).slice(0, 11), mensagem: t(b.mensagem, 1500),
+  };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s.email)) falha("E-mail inválido.");
+  if (s.nome.length < 3) falha("Informe o seu nome.");
+  let ped = null;
+  if (/^DL\d{6}-[A-Z0-9]{5}$/.test(s.pedido)) {
+    const raw = await env.PEDIDOS.get("pedido:" + s.pedido);
+    ped = raw && JSON.parse(raw);
+  }
+  const confere = !!(ped && ped.comprador && ped.comprador.email === s.email);
+  const protocolo = "SOL" + novoId().slice(2);
+  const reg = { protocolo, criado: new Date().toISOString(), confere, ...s };
+  await env.PEDIDOS.put("solicitacao:" + protocolo, JSON.stringify(reg));
+  if (confere) {
+    ped.solicitacoes = (ped.solicitacoes || []).concat(protocolo);
+    await env.PEDIDOS.put("pedido:" + ped.id, JSON.stringify(ped));
+  }
+  const nomes = { cancelar: "Cancelamento antes do envio", arrependimento: "Desistência (arrependimento, 7 dias)", outro: "Outra solicitação" };
+  const resumo = [
+    `${nomes[s.tipo]} — protocolo ${protocolo}`,
+    `Pedido: ${s.pedido || "não informado"}${s.pedido ? (confere ? " (confere com o e-mail do pedido)" : " (não confere com nenhum pedido do site)") : ""}`,
+    `Nome: ${s.nome} · ${s.email}${s.telefone ? " · " + s.telefone : ""}`, "", s.mensagem || "(sem mensagem)",
+  ].join("\n");
+  ctx.waitUntil(Promise.allSettled([
+    avisar(env, "📝 " + resumo),
+    enviarComAviso(env, { para: emailDL(env), assunto: `Solicitação no site ${protocolo}`, texto: resumo, responderPara: s.email }),
+    confere ? enviarComAviso(env, {
+      para: s.email, assunto: `Recebemos sua solicitação ${protocolo} — DL Electronic`, responderPara: emailDL(env),
+      texto: `Olá, ${s.nome.split(" ")[0]}!\n\nRecebemos sua solicitação (${nomes[s.tipo].toLowerCase()}) referente ao pedido ${s.pedido}.\nProtocolo: ${protocolo}\n\nVamos responder em até 2 dias úteis com as instruções. O reembolso, quando houver, é feito pelo mesmo meio de pagamento.\n\nDL Electronic Solutions LTDA · CNPJ 66.814.414/0001-62\nWhatsApp (14) 99871-4561 · ${emailDL(env)}`,
+    }) : null,
+  ]));
+  return { protocolo, confere };
 }
 
 /* Pede ao GitHub Actions (workflow "Baixar estoque no ML") para reduzir a quantidade dos anúncios.
@@ -463,6 +661,10 @@ async function rotaSimular(req, env, ctx) {
 async function rotaAdmin(req, env) {
   if (!adminOk(req, env)) return pedeSenha();
   const teste = modoMP(env) === "teste";
+  const listaSol = await env.PEDIDOS.list({ prefix: "solicitacao:" });
+  const sols = (await Promise.all(listaSol.keys.map((k) => env.PEDIDOS.get(k.name)))).filter(Boolean).map((x) => JSON.parse(x))
+    .sort((a, b) => b.criado.localeCompare(a.criado)).slice(0, 50);
+  const linhasSol = sols.map((x) => `<tr><td>${esc(x.protocolo)}<br><small>${esc(new Date(x.criado).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }))}</small></td><td><b>${esc(x.tipo)}</b></td><td>${esc(x.pedido || "–")}${x.confere ? "" : (x.pedido ? " <small>(não confere)</small>" : "")}</td><td>${esc(x.nome)}<br><small>${esc(x.email)} ${esc(x.telefone)}</small></td><td>${esc(x.mensagem)}</td></tr>`).join("");
   const lista = await env.PEDIDOS.list({ prefix: "pedido:" });
   const pedidos = (await Promise.all(lista.keys.map((k) => env.PEDIDOS.get(k.name)))).filter(Boolean).map((x) => JSON.parse(x))
     .sort((a, b) => b.criado.localeCompare(a.criado)).slice(0, 100);
@@ -476,6 +678,6 @@ async function rotaAdmin(req, env) {
   }).join("");
   const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pedidos DL</title>
 <style>body{font:14px system-ui,sans-serif;margin:16px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:8px;vertical-align:top;text-align:left}form{margin-top:6px}button{font:inherit;font-size:12px;padding:3px 8px;cursor:pointer}small{color:#666}.pago td{background:#eef7e6}.verificar td{background:#fff4d6}</style>
-<h1>Pedidos do site</h1>${teste ? "<p><b>Modo de teste.</b> Os botões “Simular” fazem o mesmo caminho do aviso do Mercado Pago, sem cobrar nada.</p>" : ""}<table><tr><th>Pedido</th><th>Situação</th><th>Itens</th><th>Total</th><th>Comprador</th></tr>${linhas || '<tr><td colspan="5">Nenhum pedido ainda.</td></tr>'}</table>`;
+${linhasSol ? `<h1>Cancelamentos e desistências</h1><table><tr><th>Protocolo</th><th>Tipo</th><th>Pedido</th><th>Cliente</th><th>Mensagem</th></tr>${linhasSol}</table>` : ""}<h1>Pedidos do site</h1>${teste ? "<p><b>Modo de teste.</b> Os botões “Simular” fazem o mesmo caminho do aviso do Mercado Pago, sem cobrar nada.</p>" : ""}<table><tr><th>Pedido</th><th>Situação</th><th>Itens</th><th>Total</th><th>Comprador</th></tr>${linhas || '<tr><td colspan="5">Nenhum pedido ainda.</td></tr>'}</table>`;
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 }

@@ -152,7 +152,8 @@ def aplicar(texto, pid, preco, esgotado):
 def trocar_versao():
     ver = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M")
     for arq in ("index.html", os.path.join("politicas", "index.html"),
-                os.path.join("carrinho", "index.html"), os.path.join("pedido", "index.html")):
+                os.path.join("carrinho", "index.html"), os.path.join("pedido", "index.html"),
+                os.path.join("cancelar", "index.html")):
         p = os.path.join(RAIZ, arq)
         if os.path.exists(p):
             s = open(p, encoding="utf-8").read()
