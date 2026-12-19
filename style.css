@@ -66,7 +66,7 @@ a { color: inherit; }
 
 /* grid */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 16px; }
-/* */ .card { text-decoration: none; color: inherit; display: flex; flex-direction: column; border: 1px solid var(--edge); border-radius: 14px; overflow: hidden; background: linear-gradient(180deg, var(--card-top), var(--card)); box-shadow: inset 0 1px 0 var(--hi); transition: transform .2s ease, border-color .2s ease; }
+/* */ .card { display: flex; flex-direction: column; border: 1px solid var(--edge); border-radius: 14px; overflow: hidden; background: linear-gradient(180deg, var(--card-top), var(--card)); box-shadow: inset 0 1px 0 var(--hi); transition: transform .2s ease, border-color .2s ease; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { .card:hover { transform: translateY(-3px); border-color: rgba(95,122,31,.45); } }
 .card-img { aspect-ratio: 1 / 1; background: #fff; display: grid; place-items: center; overflow: hidden; position: relative; }
 .card-img img { width: 100%; height: 100%; object-fit: cover; }
@@ -105,7 +105,7 @@ a { color: inherit; }
 .wa-fab { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; border-radius: 50%; background: #25d366; color: #fff; display: grid; place-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.45); z-index: 20; }
 
 .card-link { color: var(--accent); font-size: .875rem; font-weight: 600; margin-top: 10px; }
-.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card-hit:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 14px; }
 
 /* detalhe do produto */
 .det { padding-block: clamp(24px, 5vw, 48px) clamp(48px, 8vw, 88px); }
@@ -292,8 +292,25 @@ a.btn[href*="mercadolivre"]:hover { background: #fff159; filter: none; }
   .loja-item img { width: 56px; height: 56px; }
   .loja-qtd { grid-column: 1 / -1; justify-content: flex-start; }
 }
-.buy-site-principal { margin-top: 0; padding-top: 0; border-top: 0; }
+.buy-site-principal { border-color: rgba(95,122,31,.45); }
 .buy-direct .btn-wa-alt { margin-top: 8px; font-size: .875rem; padding-block: 9px; }
 .loja-campo select, .loja-campo textarea { font: inherit; font-size: 1rem; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 8px; background: #fff; color: var(--fg); }
 .loja-isca { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 #form-sol .btn { margin-top: 16px; }
+
+/* Botão Comprar nos cards e disponibilidade (estoque x encomenda) */
+.card-hit { text-decoration: none; color: inherit; display: flex; flex-direction: column; flex: 1; }
+.card-acts { margin: 0; padding: 0 16px 16px; }
+.card-acts .btn { padding-block: 10px; }
+.card .card-link { font-size: .8125rem; margin-top: 6px; }
+.dispo { margin: 4px 0 0; font-size: .8125rem; font-weight: 600; }
+.dispo::before { content: "● "; font-size: .7em; vertical-align: .15em; }
+.dispo-ok { color: #1a7f3c; }
+.dispo-enc { color: #9a5b06; }
+.buy-opt .dispo { margin: 0 0 12px; }
+.buy-price-tag { font-size: .875rem; font-weight: 400; color: var(--fg3); letter-spacing: 0; }
+.buy-sub-cartao { margin-bottom: 6px; }
+.ml-alt { grid-column: 1 / -1; font-size: .875rem; color: var(--fg2); text-decoration: none; padding: 2px 4px; }
+.ml-alt b { color: var(--fg); }
+.ml-alt:hover { text-decoration: underline; }
+.buy:has(.buy-site-principal) { grid-template-columns: 1fr; max-width: 28rem; }

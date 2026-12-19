@@ -25,6 +25,7 @@ import { connect } from "cloudflare:sockets";
 
 const MP_API = "https://api.mercadopago.com";
 const LIMITE_ITENS = 10, LIMITE_QTD = 5;
+const PRAZO_ENCOMENDA = 45; /* dias, quando o item não tem estoque */
 
 export default {
   async fetch(req, env, ctx) {
@@ -138,7 +139,7 @@ export function lerProdutos(js) {
     out[id] = {
       id, nome: str("nome") || id, marca: str("marca"), modelo: str("modelo"),
       preco: num("preco"), precoDireto: num("precoDireto"), precoCartao: num("precoCartao"),
-      prazo: num("prazo"), chegando: str("chegando"),
+      prazo: num("prazo"), estoque: num("estoque"), chegando: str("chegando"),
       esgotado: /(?<![A-Za-z])esgotado:\s*true/.test(b), soDireto: /(?<![A-Za-z])soDireto:\s*true/.test(b),
     };
   });
@@ -173,10 +174,11 @@ function conferirItens(lista, cat, forma) {
     if (!Number.isInteger(qtd) || qtd < 1 || qtd > LIMITE_QTD) falha("Quantidade inválida para " + p.nome + ".");
     if (!p.precoDireto || (cat.cfg.semCarrinho || []).includes(id)) falha(p.nome + " não está à venda pelo site. Fale com a gente pelo WhatsApp.");
     if (p.chegando) falha(p.nome + " ainda está chegando. Reserve pelo WhatsApp.");
-    const ml = cat.ml[id];
-    if ((p.esgotado && !p.soDireto) || (ml && ml.disponivel === false && !p.prazo)) falha(p.nome + " está esgotado no momento.");
+    /* Estoque do site (campo estoque em produtos.js): com unidades suficientes, envio imediato;
+       senão, sob encomenda (campo prazo, padrão 45 dias). O estoque do Mercado Livre não bloqueia. */
+    const prazo = (p.estoque || 0) >= qtd ? 0 : (p.prazo || PRAZO_ENCOMENDA);
     const envio = { ...(cat.cfg.envioPadrao || {}), ...((cat.cfg.envio || {})[id] || {}) };
-    return { id, nome: p.nome, marca: p.marca || "", modelo: modeloDe(p), qtd, unit: forma ? precoItem(p, forma, cat.cfg) : p.precoDireto, prazo: p.prazo || 0, envio, ref: p.precoDireto };
+    return { id, nome: p.nome, marca: p.marca || "", modelo: modeloDe(p), qtd, unit: forma ? precoItem(p, forma, cat.cfg) : p.precoDireto, prazo, envio, ref: p.precoDireto };
   });
 }
 
@@ -549,7 +551,7 @@ export function textoCliente(p, env) {
     ...p.itens.map((i) => `${i.qtd}× ${i.nome} — ${brl(i.unit)}`),
     `Frete: ${p.frete.empresa} ${p.frete.nome} — ${brl(p.frete.preco)}`,
     `Total pago: ${brl(p.total)} (${p.forma === "pix" ? "Pix" : "cartão/boleto"})`, "",
-    encomenda ? `Prazo: item sob encomenda, envio em até ${encomenda} dias, mais o prazo da transportadora (${p.frete.prazo || "?"} dias úteis).`
+    encomenda ? `Prazo: item sob encomenda, prazo médio de ${encomenda} dias para o envio, mais o prazo da transportadora (${p.frete.prazo || "?"} dias úteis).`
       : `Prazo: postagem em até 2 dias úteis, mais o prazo da transportadora (${p.frete.prazo || "?"} dias úteis).`,
     `Entrega em: ${c.rua}, ${c.numero}${c.complemento ? " – " + c.complemento : ""} – ${c.bairro} – ${c.cidade}/${c.uf} – CEP ${c.cep}`, "",
     "A nota fiscal e o código de rastreio seguem por e-mail quando o pedido for postado.",

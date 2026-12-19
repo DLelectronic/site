@@ -57,46 +57,78 @@
     return e;
   }
 
+  /* ---------- disponibilidade e compra ----------
+     estoque > 0: pronta entrega (envio imediato); sem estoque: sob encomenda (prazo médio de 45 dias).
+     Painéis (cat "Painéis") são serviço: orçamento pelo WhatsApp, sem botão Comprar. */
+  var PRAZO_ENCOMENDA = 45;
+  function servico(p) { return p.cat === "Painéis"; }
+  function prazoDe(p, qtd) { return (p.estoque || 0) >= (qtd || 1) ? 0 : (p.prazo || PRAZO_ENCOMENDA); }
+  function textoDispo(p) {
+    var pz = prazoDe(p);
+    return pz ? "Sob encomenda · prazo médio de " + pz + " dias" : "Pronta entrega · envio imediato";
+  }
+  function dispo(p, tag) {
+    return el(tag || "p", "dispo " + (prazoDe(p) ? "dispo-enc" : "dispo-ok"), textoDispo(p));
+  }
+  var fatorCartao = 1.05, parcelas = 12; /* atualizados com /checkout.json */
+  function precoCartao(p) { return p.precoCartao || Math.round(p.precoDireto * fatorCartao / 5) * 5; }
+  function textoCartao(p) { return "ou " + brl.format(precoCartao(p)) + " em até " + parcelas + "x no cartão"; }
+  function linhaCartao(p, cls, extra) {
+    var t = el("span", (cls || "") + " js-pcartao", textoCartao(p) + (extra || ""));
+    t.dataset.id = p.id; if (extra) t.dataset.extra = extra;
+    return t;
+  }
+  function botaoComprar(p, txt) {
+    var b = el("button", "btn js-comprar", txt || "Comprar");
+    b.type = "button"; b.dataset.id = p.id;
+    b.setAttribute("aria-label", "Comprar " + p.nome);
+    return b;
+  }
+  function waPainel(p) { return waLink(p.waMsg || ("Olá! Tenho interesse no " + p.nome + ".")); }
+  /* Botão Comprar (cards, detalhe e páginas próprias): põe no carrinho e abre o carrinho. */
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".js-comprar");
+    if (!b || !window.DLLoja) return;
+    e.preventDefault();
+    window.DLLoja.adicionar(b.dataset.id);
+    conta("carrinho/adicionar/" + b.dataset.id, "Carrinho – " + b.dataset.id, true);
+    location.href = "/carrinho/";
+  });
+
   /* ---------- lista ---------- */
   function card(p) {
-    var a = el("a", "card");
-    a.dataset.busca = [p.id, p.nome, p.marca, p.cat, p.resumo].concat((p.ficha || []).map(function (r) { return r[1]; })).join(" ").toLowerCase();
+    var c = el("div", "card");
+    c.dataset.busca = [p.id, p.nome, p.marca, p.cat, p.resumo].concat((p.ficha || []).map(function (r) { return r[1]; })).join(" ").toLowerCase();
+    c.dataset.cat = p.cat;
+    var a = el("a", "card-hit");
     a.href = p.pagina ? "produto/" + p.id + "/" : "#p-" + p.id;
-    a.dataset.cat = p.cat;
     var fig = el("div", "card-img" + (p.imgs ? " is-photo" : ""));
     var img = el("img"); img.src = p.img; img.alt = p.nome; img.loading = "lazy"; img.width = 400; img.height = 400;
     fig.appendChild(img);
-    if (p.chegando) fig.appendChild(el("span", "badge-chegando", "Chegando em " + p.chegando));
-    else if (p.esgotado && !p.soDireto) fig.appendChild(el("span", "badge-chegando badge-esgotado", "Esgotado"));
     var body = el("div", "card-body");
     body.append(
       el("span", "tag", p.marca + " · " + p.cat),
       el("h3", null, p.nome),
       el("p", "resumo", p.resumo)
     );
-    if (p.soDireto) {
-      var pd = el("p", "preco", brl.format(p.precoDireto));
-      pd.appendChild(el("span", "preco-tag", " venda direta"));
-      body.appendChild(pd);
-      body.appendChild(el("p", "preco-wa", "Orçamento e pagamento pelo WhatsApp"));
-    } else if (!p.chegando && !p.esgotado) {
-    var preco = el("p", "preco", brl.format(p.preco));
-    preco.appendChild(el("span", "preco-tag", " no Mercado Livre"));
-    body.appendChild(preco);
-    }
-    if (p.chegando) {
-      body.appendChild(el("p", "preco-wa chegando-txt", "Chegando em " + p.chegando + " · reserve pelo WhatsApp"));
-    } else if (p.esgotado && !p.soDireto) {
-      body.appendChild(el("p", "preco-wa chegando-txt esgotado-txt", "Esgotado · consulte pelo WhatsApp"));
-    }
-    if (p.precoDireto && !p.soDireto && !p.esgotado) {
-      var dir = el("p", "preco-wa");
-      dir.append(el("strong", null, brl.format(p.precoDireto)), el("span", "preco-dir-txt", " no WhatsApp · Pix"));
-      body.appendChild(dir);
+    var acts = el("div", "card-acts");
+    var pd = el("p", "preco", brl.format(p.precoDireto));
+    if (servico(p)) {
+      pd.appendChild(el("span", "preco-tag", " painel sob projeto"));
+      body.append(pd, el("p", "preco-wa", "Serviço: orçamento, prazo e pagamento pelo WhatsApp"));
+      var w = el("a", "btn btn-wa", "Orçamento pelo WhatsApp");
+      w.href = waPainel(p); w.target = "_blank"; w.rel = "noopener";
+      acts.appendChild(w);
+    } else {
+      pd.appendChild(el("span", "preco-tag", " no Pix"));
+      var cartao = el("p", "preco-wa"); cartao.appendChild(linhaCartao(p));
+      body.append(pd, cartao, dispo(p));
+      acts.appendChild(botaoComprar(p));
     }
     body.appendChild(el("span", "card-link", "Ver detalhes →"));
     a.append(fig, body);
-    return a;
+    c.append(a, acts);
+    return c;
   }
   var gridAudio = document.getElementById("grid-audio");
   if (grid) itens.forEach(function (p) { (p.cat === "Áudio" && gridAudio ? gridAudio : grid).appendChild(card(p)); });
@@ -136,9 +168,7 @@
   });
 
   /* ---------- detalhe ---------- */
-  var detAtual = null; /* produto aberto no detalhe (para o botão de compra pelo site) */
   function renderDetalhe(p) {
-    detAtual = p;
     det.replaceChildren();
     var wrap = el("div", "wrap");
     var back = el("a", "back", "← Todos os produtos"); back.href = "#produtos";
@@ -167,58 +197,31 @@
     info.append(el("span", "tag", p.marca + " · " + p.cat), el("h1", "det-title", p.nome), el("p", "det-resumo", p.resumo));
 
     var buy = el("div", "buy");
-    if (p.chegando) {
-      var rs = el("div", "buy-opt buy-direct buy-chegando");
-      rs.append(el("span", "buy-lbl", "Chegando em " + p.chegando + " · reserve já"),
-        el("strong", "buy-price", brl.format(p.precoDireto)),
-        el("span", "buy-sub", "Preço da venda direta (Pix). Garanta a sua unidade do próximo lote; avisamos assim que chegar."));
-      var wr = el("a", "btn btn-wa", "Reservar pelo WhatsApp");
-      wr.href = waLink("Olá! Quero reservar o produto " + p.nome + " (chegada em " + p.chegando + ") por " + brl.format(p.precoDireto) + ".");
-      wr.target = "_blank"; wr.rel = "noopener"; rs.appendChild(wr);
-      buy.appendChild(rs); info.appendChild(buy);
-    } else if (p.esgotado && !p.soDireto) {
-      var eg = el("div", "buy-opt buy-direct buy-chegando buy-esgotado");
-      eg.append(el("span", "buy-lbl", "Esgotado no momento"),
-        el("span", "buy-sub", "Fale com a gente pelo WhatsApp para saber o prazo do próximo lote ou pedir sob encomenda."));
-      var we = el("a", "btn btn-wa", "Consultar pelo WhatsApp");
-      we.href = waLink("Olá! Vi que o produto " + p.nome + " está esgotado. Qual o prazo para o próximo lote?");
-      we.target = "_blank"; we.rel = "noopener"; eg.appendChild(we);
-      buy.appendChild(eg); info.appendChild(buy);
-    } else if (p.soDireto) {
+    if (servico(p)) {
       var so = el("div", "buy-opt buy-direct");
-      so.append(el("span", "buy-lbl", "Venda direta DL Electronic"), el("strong", "buy-price", brl.format(p.precoDireto)),
-        el("span", "buy-sub", "Pix ou transferência · frete e prazo sob consulta"));
+      so.append(el("span", "buy-lbl", "Painel sob projeto · DL Electronic"), el("strong", "buy-price", brl.format(p.precoDireto)),
+        el("span", "buy-sub", "Serviço: orçamento, prazo e pagamento pelo WhatsApp"));
       var w2 = el("a", "btn btn-wa", "Solicitar orçamento pelo WhatsApp");
-      w2.href = waLink(p.waMsg || ("Olá! Tenho interesse no " + p.nome + "."));
-      w2.target = "_blank"; w2.rel = "noopener"; so.appendChild(w2);
-      buy.appendChild(so); info.appendChild(buy);
+      w2.href = waPainel(p); w2.target = "_blank"; w2.rel = "noopener"; so.appendChild(w2);
+      buy.appendChild(so);
     } else {
-    // Mercado Livre
-    var ml = el("div", "buy-opt");
-    ml.append(el("span", "buy-lbl", "No Mercado Livre"), el("strong", "buy-price", brl.format(p.preco)),
-      el("span", "buy-sub", "Em até 12x · compra garantida"));
-    var mlBtn = el("a", "btn", "Comprar no Mercado Livre");
-    mlBtn.href = p.link || cfg.loja; mlBtn.target = "_blank"; mlBtn.rel = "noopener";
-    ml.appendChild(mlBtn);
-    // Direto
-    var dir = el("div", "buy-opt buy-direct");
-    dir.append(el("span", "buy-lbl", "Direto com a DL Electronic"), el("strong", "buy-price", brl.format(p.precoDireto)),
-      el("span", "buy-sub", "Pagamento via Pix · frete a combinar"));
-    if (cfg.whatsapp) {
-      var wa = el("a", "btn btn-wa", "Comprar pelo WhatsApp");
-      wa.href = waLink("Olá! Quero comprar o produto " + p.nome + " por " + brl.format(p.precoDireto) + " (compra direta).");
-      wa.target = "_blank"; wa.rel = "noopener";
-      dir.appendChild(wa);
-    } else {
-      var off = el("span", "btn btn-off", "WhatsApp em breve");
-      off.setAttribute("aria-disabled", "true");
-      dir.appendChild(off);
+      var box = el("div", "buy-opt buy-site-principal");
+      var pr = el("strong", "buy-price", brl.format(p.precoDireto));
+      pr.appendChild(el("small", "buy-price-tag", " no Pix"));
+      box.append(el("span", "buy-lbl", "Compre direto no site"), pr,
+        linhaCartao(p, "buy-sub buy-sub-cartao", ", ou boleto · frete calculado pelo CEP"),
+        dispo(p), botaoComprar(p));
+      buy.appendChild(box);
+      if (p.preco && !p.soDireto) {
+        var ml = el("a", "ml-alt");
+        ml.href = p.link || cfg.loja; ml.target = "_blank"; ml.rel = "noopener";
+        ml.append("Também no Mercado Livre: ", el("b", null, brl.format(p.preco)), " em até 12x →");
+        buy.appendChild(ml);
+      }
     }
-    buy.append(ml, dir);
     info.appendChild(buy);
-    }
     var selos = el("ul", "selos");
-    selos.append(el("li", null, "Nota fiscal"), el("li", null, "Garantia de 90 dias"), el("li", null, p.chegando ? "Envio logo após a chegada do lote" : (p.esgotado && !p.soDireto ? "Sob encomenda" : (p.prazo ? "Sob encomenda · envio em até " + p.prazo + " dias" : "Postagem em até 2 dias úteis"))));
+    selos.append(el("li", null, "Nota fiscal"), el("li", null, "Garantia de 90 dias"), el("li", null, servico(p) ? "Prazo combinado no orçamento" : textoDispo(p)));
     info.appendChild(selos);
 
     if (p.software) {
@@ -284,7 +287,6 @@
     }
     det.appendChild(wrap);
     document.title = p.nome + " | DL Electronic";
-    if (window.DLLoja) window.DLLoja.botaoDetalhe();
   }
 
   function route() {
@@ -308,7 +310,6 @@
   }
   if (paginaPid) {
     var pp = itens.find(function (x) { return x.id === paginaPid; });
-    detAtual = pp || null;
     conta("/produto/" + paginaPid, pp ? pp.nome : paginaPid);
   } else if (grid) {
     window.addEventListener("hashchange", route);
@@ -337,9 +338,8 @@
     function aviso() { return !ck || ck.ativo ? "" : (ck._mp === "producao" ? "previa" : "teste"); }
     function modoTeste() { return aviso() === "teste"; }
     function vendavel(p) {
-      return !!(p && p.precoDireto && !p.chegando && !(p.esgotado && !p.soDireto) && (ck.semCarrinho || []).indexOf(p.id) < 0);
+      return !!(p && p.precoDireto && !servico(p) && (!ck || (ck.semCarrinho || []).indexOf(p.id) < 0));
     }
-    function precoCartao(p) { return p.precoCartao || Math.round(p.precoDireto * (ck.fatorCartao || 1.05) / 5) * 5; }
     function adicionar(id) {
       var c = ler(), it = c.find(function (x) { return x.id === id; });
       if (it) it.qtd = Math.min((it.qtd || 1) + 1, 5); else c.push({ id: id, qtd: 1 });
@@ -357,42 +357,32 @@
         a.textContent = "Carrinho" + (n ? " (" + n + ")" : "");
       });
     }
-    function botaoDetalhe() {
-      if (!ck || !ativa() || !det || !detAtual || !vendavel(detAtual)) return;
-      var alvo = det.querySelector(".buy-direct");
-      if (!alvo || alvo.querySelector(".js-comprar-site")) return;
-      var p = detAtual;
-      var box = el("div", "buy-site js-comprar-site");
-      var b = el("button", "btn", "Comprar no site");
-      b.type = "button";
-      b.addEventListener("click", function () {
-        adicionar(p.id);
-        conta("carrinho/adicionar/" + p.id, "Carrinho – " + p.id, true);
-        location.href = "/carrinho/";
+    /* Depois de ler /checkout.json: acerta o preço no cartão e, se a loja estiver fechada
+       (ativo=false fora do modo de teste), troca o botão Comprar pelo WhatsApp. */
+    function ajustarBotoes() {
+      if (!ck) return;
+      fatorCartao = ck.fatorCartao || fatorCartao; parcelas = ck.parcelas || parcelas;
+      document.querySelectorAll(".js-pcartao").forEach(function (t) {
+        var p = itens.find(function (x) { return x.id === t.dataset.id; });
+        if (p) t.textContent = textoCartao(p) + (t.dataset.extra || "");
       });
-      var resumo = "Pix " + brl.format(p.precoDireto) + " · cartão em até " + (ck.parcelas || 12) + "x ou boleto " + brl.format(precoCartao(p)) + " · frete calculado pelo CEP";
-      var wa = alvo.querySelector(".btn-wa");
-      if (ck.ativo) {
-        /* aberto ao público: compra no site em destaque, WhatsApp como alternativa */
-        var sub = alvo.querySelector(".buy-sub");
-        if (sub) sub.textContent = resumo;
-        box.classList.add("buy-site-principal");
-        box.appendChild(b);
-        if (wa) { wa.className = "btn btn-ghost btn-wa-alt"; wa.textContent = "Prefiro comprar pelo WhatsApp"; alvo.insertBefore(box, wa); }
-        else alvo.appendChild(box);
-        return;
-      }
-      box.append(b, el("span", "buy-sub", resumo));
-      if (aviso() === "teste") box.appendChild(el("span", "buy-sub buy-teste", "Modo de teste: pagamentos não são cobrados."));
-      if (aviso() === "previa") box.appendChild(el("span", "buy-sub buy-teste", "Pré-visualização: ainda não aberto ao público. Pagamentos são reais."));
-      alvo.appendChild(box);
-    }
-    function textosLista() {
-      if (!ck || !ck.ativo) return;
-      document.querySelectorAll(".preco-dir-txt").forEach(function (t) { t.textContent = " direto no site · Pix"; });
+      document.querySelectorAll(".js-comprar").forEach(function (b) {
+        var p = itens.find(function (x) { return x.id === b.dataset.id; });
+        if (ativa() && vendavel(p)) {
+          if (aviso() && !b.nextElementSibling) {
+            b.insertAdjacentElement("afterend", el("span", "buy-sub buy-teste", aviso() === "teste"
+              ? "Modo de teste: pagamentos não são cobrados." : "Pré-visualização: ainda não aberto ao público. Pagamentos são reais."));
+          }
+          return;
+        }
+        var w = el("a", "btn btn-wa", "Comprar pelo WhatsApp");
+        w.href = waLink("Olá! Quero comprar o produto " + (p ? p.nome + " por " + brl.format(p.precoDireto) : b.dataset.id) + ".");
+        w.target = "_blank"; w.rel = "noopener";
+        b.replaceWith(w);
+      });
     }
     window.DLLoja = { ler: ler, salvar: salvar, adicionar: adicionar, ativa: ativa, modoTeste: modoTeste,
-      vendavel: vendavel, precoCartao: precoCartao, aviso: aviso, cfg: function () { return ck; }, botaoDetalhe: botaoDetalhe, pronto: null };
+      vendavel: vendavel, precoCartao: precoCartao, prazoDe: prazoDe, aviso: aviso, cfg: function () { return ck; }, pronto: null };
     window.DLLoja.pronto = fetch("/checkout.json?v=" + Math.floor(Date.now() / 60000), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
@@ -402,7 +392,7 @@
           .then(function (r) { return r.json(); }).then(function (sd) { ck._mp = sd.mp; return ck; })
           .catch(function () { return ck; });
       })
-      .then(function () { contador(); botaoDetalhe(); textosLista(); return ck; })
+      .then(function () { contador(); ajustarBotoes(); return ck; })
       .catch(function () { return null; });
   })();
 

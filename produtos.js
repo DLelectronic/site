@@ -1,8 +1,12 @@
 /* Catálogo — edite aqui para adicionar, remover ou mudar preços.
-   preco: valor no Mercado Livre · precoDireto: valor para compra direta (WhatsApp)
+   preco: valor no Mercado Livre · precoDireto: valor da compra no site (Pix)
    aplicacao: texto de aplicação · ficha: tabela técnica [rótulo, valor] (dados do fabricante)
    link: URL do anúncio no Mercado Livre (se vazio, vai para a loja).
-   prazo: dias para envio quando o item é vendido sob encomenda (ex.: 45). */
+   estoque: unidades em estoque. Com estoque > 0 o site mostra "Pronta entrega · envio imediato";
+     com 0 (ou sem o campo) mostra "Sob encomenda · prazo médio de 45 dias".
+     Atualize ao vender a última unidade ou ao receber mercadoria.
+   prazo: (opcional) dias de encomenda quando não há estoque; padrão 45.
+   Painéis (cat "Painéis") são serviço: orçamento pelo WhatsApp, sem botão Comprar. */
 window.DL_CONFIG = {
   whatsapp: "5514998714561",
   loja: "https://www.mercadolivre.com.br/pagina/dlelectronic",
@@ -40,7 +44,7 @@ window.DL_PRODUTOS = [
     waMsg: "Olá! Tenho interesse no Painel de Comando CLP + IHM 7\" Delta por R$ 7.990. Pode me passar prazo e condições?" },
   { id: "vfd007el21a", nome: "Inversor de Frequência Delta VFD007EL21A — 1 CV 220 V", cat: "Inversores", marca: "Delta",
     resumo: "VFD-EL 0,75 kW, entrada 220 V monofásica, saída trifásica, filtro EMC e RS-485.",
-    soDireto: true, precoDireto: 1290,
+    soDireto: true, precoDireto: 1290, estoque: 0,
     img: "img/vfd007el21a-1.jpg",
     imgs: ["img/vfd007el21a-1.jpg", "img/vfd007el21a-2.jpg"],
     fotoNota: "Imagens ilustrativas.",
@@ -98,7 +102,7 @@ window.DL_PRODUTOS = [
       ["Peso", "700 g"],
       ["Software", "DOPSoft (Delta)"]
     ],
-    prazo: 45, preco: 1250, precoDireto: 1120, img: "img/dop-107bv-caixa.jpg",
+    preco: 1250, precoDireto: 1120, estoque: 1, img: "img/dop-107bv-caixa.jpg",
     link: "https://www.mercadolivre.com.br/ihm-delta-dop-107bv-7-polegadas-novo-e-lacrado-com-nf/p/MLB2104500154?pdp_filters=item_id%3AMLB4705073763" },
   { id: "dop-107dv", nome: "IHM Delta DOP-107DV com Ethernet", cat: "IHM", marca: "Delta", pagina: true,
     resumo: 'Tela touch 7" TFT 800×480 com Ethernet, 2 portas seriais e USB.',
@@ -127,7 +131,7 @@ window.DL_PRODUTOS = [
       ["Software", "DOPSoft / DIA Designer (Delta)"]
     ],
     fichaNota: "Dados conforme a documentação do fabricante. Diferença para a DOP-107BV: a DV tem Ethernet; as portas seriais não têm isolação (a DOP-107EV tem).",
-    prazo: 45, preco: 1490, precoDireto: 1255, img: "img/dop-107bv.jpg",
+    preco: 1490, precoDireto: 1255, estoque: 1, img: "img/dop-107bv.jpg",
     imgs: ["img/dop-107bv.jpg"] },
 
   { id: "ktp700-basic", nome: "IHM Siemens KTP700 Basic", cat: "IHM", marca: "Siemens",
@@ -147,7 +151,7 @@ window.DL_PRODUTOS = [
       ["Profundidade", "39 mm"],
       ["Software", "TIA Portal: WinCC Basic / STEP 7 Basic (V13 ou superior)"]
     ],
-    prazo: 45, preco: 3790, precoDireto: 3056, img: "img/ktp700-basic.jpg",
+    preco: 3790, precoDireto: 3056, estoque: 0, img: "img/ktp700-basic.jpg",
     link: "https://www.mercadolivre.com.br/ihm-7-siemens-ktp700-basic-simatic/up/MLBU3929099882?pdp_filters=item_id%3AMLB6831114516" },
 
   { id: "smart-700-ie-v4", nome: "IHM Siemens Smart 700 IE V4", cat: "IHM", marca: "Siemens",
@@ -174,7 +178,7 @@ window.DL_PRODUTOS = [
       ["Peso", "Aprox. 770 g"],
       ["Software", "WinCC flexible SMART V4"]
     ],
-    prazo: 45, preco: 1750, precoDireto: 1630, img: "img/smart-700-ie-v4-caixa.jpg",
+    preco: 1750, precoDireto: 1630, estoque: 0, img: "img/smart-700-ie-v4-caixa.jpg",
     link: "https://www.mercadolivre.com.br/ihm-siemens-smart-700-ie-v4/up/MLBU3559259807?pdp_filters=item_id%3AMLB4695663787" },
 
   { id: "kinco-gl070e", nome: "IHM Kinco GL070E", cat: "IHM", marca: "Kinco",
@@ -205,8 +209,7 @@ window.DL_PRODUTOS = [
       ["Certificação", "CE"],
       ["Software", "Kinco DTools (V3.2 ou superior)"]
     ],
-    chegando: "dezembro",
-    prazo: 45, preco: 1190, precoDireto: 1023, img: "img/kinco-gl070e.jpg",
+    preco: 1190, precoDireto: 1023, estoque: 3, img: "img/kinco-gl070e.jpg",
     link: "https://www.mercadolivre.com.br/ihm-kinco-gl070e-7-touch-ethernet-rs485-industrial/up/MLBU4561390179?pdp_filters=item_id%3AMLB7328002370" },
 
   { id: "s7-200-smart", nome: "CLP Siemens S7-200 SMART", cat: "CLP", marca: "Siemens",
@@ -231,7 +234,7 @@ window.DL_PRODUTOS = [
       ["Peso", "Aprox. 441 g"],
       ["Software", "STEP 7-Micro/WIN SMART (LAD, FBD, STL), gratuito"]
     ],
-    preco: 2370, precoDireto: 2343, img: "img/s7-200-smart.jpg",
+    preco: 2370, precoDireto: 2343, estoque: 0, img: "img/s7-200-smart.jpg",
     link: "https://www.mercadolivre.com.br/clp-siemens-simatic-s7-200-smart-novolacrado-com-nt/p/MLB2095778199?pdp_filters=item_id%3AMLB4994098395" },
 
   { id: "dtk-delta", nome: "Controlador de temperatura Delta DTK", cat: "Controle", marca: "Delta",
@@ -250,12 +253,12 @@ window.DL_PRODUTOS = [
       ["Display", "LCD de alta resolução"],
       ["Temperatura de operação", "0 a 50 °C"]
     ],
-    preco: 250, precoDireto: 278, img: "img/dtk4848-v2.jpg",
+    preco: 250, precoDireto: 278, estoque: 2, img: "img/dtk4848-v2.jpg",
     link: "https://www.mercadolivre.com.br/controlador-de-temperatura-dtk-delta/up/MLBU3805211573?pdp_filters=item_id%3AMLB4484937175" },
 
   { id: "hikrobot-sc3016c", nome: "Câmera Inteligente Hikrobot MV-SC3016C-06M-WBN — Sensor de Visão 1,6 MP Colorido", cat: "Visão", marca: "Hikrobot",
     resumo: "Câmera com software embarcado: inspeciona, decide OK/NG e avisa o CLP. Sem PC.",
-    soDireto: true, precoDireto: 4990,
+    soDireto: true, precoDireto: 4990, estoque: 0,
     img: "img/hikrobot-sc3016c.jpg",
     fotoNota: "Imagem do fabricante. Medidas em mm; fixação traseira por 4 furos M4.",
     software: { marca: "HIKROBOT", fab: "Hikrobot", nome: "SCMVS", tag: "gratuito",
@@ -320,7 +323,7 @@ window.DL_PRODUTOS = [
       ["Sistemas", "Windows, Linux e macOS"],
       ["Certificações", "CE, FCC, RoHS, KC"]
     ],
-    prazo: 45, preco: 1295, precoDireto: 2201, img: "img/hikrobot-mv-cs016.jpg",
+    preco: 1295, precoDireto: 2201, estoque: 0, img: "img/hikrobot-mv-cs016.jpg",
     link: "https://www.mercadolivre.com.br/camera-industrial-hikrobot-mvcs01610uc-usb-30-16mp/up/MLBU4473594818?pdp_filters=item_id%3AMLB7267176056" },
 
   { id: "topping-dx5-ii", nome: "TOPPING DX5 II", cat: "Áudio", marca: "TOPPING", pagina: true,
@@ -343,7 +346,7 @@ window.DL_PRODUTOS = [
       ["Display", '2,0" colorido, botões e knob'],
       ["Alimentação", "Fonte interna, entrada IEC"]
     ],
-    prazo: 45, preco: 2750, precoDireto: 2557, img: "img/topping-dx5-ii.jpg",
+    preco: 2750, precoDireto: 2557, estoque: 0, img: "img/topping-dx5-ii.jpg",
     link: "https://www.mercadolivre.com.br/topping-dx5-2-dac-usb-e-amp-de-fones-lacradopronta-entrega/up/MLBU3825472001?pdp_filters=item_id%3AMLB6664772030" },
   { id: "topping-dx3-pro-plus", nome: "TOPPING DX3 Pro+", cat: "Áudio", marca: "TOPPING",
     resumo: "DAC ES9038Q2M e amplificador de fone com Bluetooth LDAC.",
@@ -367,7 +370,7 @@ window.DL_PRODUTOS = [
       ["Crosstalk", "−137 dB (DAC)"],
       ["Modos", "Amplificador de fone, fone + linha, DAC e pré-amplificador"]
     ],
-    prazo: 45, preco: 1800, precoDireto: 1564, img: "img/topping-dx3-pro-plus.jpg",
+    preco: 1800, precoDireto: 1564, estoque: 2, img: "img/topping-dx3-pro-plus.jpg",
     link: "https://www.mercadolivre.com.br/up/MLBU5594968155?pdp_filters=item_id%3AMLB7860479566" },
   { id: "painel-siemens", nome: "Painel de Comando CLP + IHM 7\" Siemens", cat: "Painéis", marca: "Siemens",
     resumo: "Painel montado e testado: CLP S7-200 SMART 24 E / 16 S e IHM SMART 700 IE V4 na porta.",

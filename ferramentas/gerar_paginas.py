@@ -14,6 +14,8 @@ dados = json.loads(subprocess.check_output(
      "console.log(JSON.stringify({cfg:window.DL_CONFIG,itens:window.DL_PRODUTOS}))",
      os.path.join(RAIZ, "produtos.js")]))
 cfg, itens = dados["cfg"], dados["itens"]
+ck = json.load(open(os.path.join(RAIZ, "checkout.json"), encoding="utf-8"))
+PRAZO_ENCOMENDA = 45
 
 idx = open(os.path.join(RAIZ, "index.html"), encoding="utf-8").read()
 ver = re.search(r"style\.css\?v=([\w]+)", idx).group(1)
@@ -29,23 +31,32 @@ def wa(texto):
     return "https://wa.me/" + cfg["whatsapp"] + "?text=" + urllib.parse.quote(texto)
 
 
-def esgotado(p):
-    return bool(p.get("esgotado")) and not p.get("soDireto") and not p.get("chegando")
+def servico(p):
+    return p.get("cat") == "Painéis"
+
+
+def prazo(p):
+    """0 = pronta entrega (tem estoque); senão, dias de encomenda (padrão 45)."""
+    return 0 if (p.get("estoque") or 0) > 0 else (p.get("prazo") or PRAZO_ENCOMENDA)
+
+
+def texto_dispo(p):
+    return f"Sob encomenda · prazo médio de {prazo(p)} dias" if prazo(p) else "Pronta entrega · envio imediato"
+
+
+def preco_cartao(p):
+    return p.get("precoCartao") or round(p["precoDireto"] * ck.get("fatorCartao", 1.05) / 5) * 5
 
 
 def disponibilidade(p):
-    if p.get("chegando"):
-        return "https://schema.org/PreOrder"
-    if esgotado(p):
-        return "https://schema.org/OutOfStock"
-    return "https://schema.org/InStock"
+    return "https://schema.org/BackOrder" if prazo(p) else "https://schema.org/InStock"
 
 
 def pagina(p):
     url = f"{SITE}/produto/{p['id']}/"
     imgs = p.get("imgs") or [p["img"]]
     img_abs = [f"{SITE}/{i}" for i in imgs]
-    desc = f"{p['nome']} novo e lacrado. {p['resumo']} Compre pelo Mercado Livre ou direto no site, com Pix ou cartão e envio para todo o Brasil."
+    desc = f"{p['nome']} novo e lacrado. {p['resumo']} Compre direto no site com Pix, cartão em até 12x ou boleto, e envio para todo o Brasil."
     preco_oferta = p.get("precoDireto") or p.get("preco")
 
     ld = {
@@ -72,19 +83,19 @@ def pagina(p):
             for i, s in enumerate(imgs)) + "</div>"
     nota_foto = f'<p class="note foto-nota">{e(p["fotoNota"])}</p>' if p.get("fotoNota") else ""
 
-    # compra
-    if esgotado(p):
-        msg = f"Olá! Vi que o produto {p['nome']} está esgotado. Qual o prazo para o próximo lote?"
-        buy = f'''<div class="buy-opt buy-direct buy-chegando buy-esgotado"><span class="buy-lbl">Esgotado no momento</span><span class="buy-sub">Fale com a gente pelo WhatsApp para saber o prazo do próximo lote ou pedir sob encomenda.</span>
-          <a class="btn btn-wa" href="{e(wa(msg))}" target="_blank" rel="noopener">Consultar pelo WhatsApp</a></div>'''
-    elif p.get("soDireto"):
-        buy = f'''<div class="buy-opt buy-direct"><span class="buy-lbl">Venda direta DL Electronic</span><strong class="buy-price">{brl(p["precoDireto"])}</strong><span class="buy-sub">Pix ou transferência · frete e prazo sob consulta</span>
+    # compra: site em destaque; Mercado Livre como opção secundária; painéis (serviço) pelo WhatsApp
+    if servico(p):
+        buy = f'''<div class="buy-opt buy-direct"><span class="buy-lbl">Painel sob projeto · DL Electronic</span><strong class="buy-price">{brl(p["precoDireto"])}</strong><span class="buy-sub">Serviço: orçamento, prazo e pagamento pelo WhatsApp</span>
           <a class="btn btn-wa" href="{e(wa(p.get("waMsg") or f"Olá! Tenho interesse no {p['nome']}."))}" target="_blank" rel="noopener">Solicitar orçamento pelo WhatsApp</a></div>'''
     else:
-        buy = f'''<div class="buy-opt"><span class="buy-lbl">No Mercado Livre</span><strong class="buy-price">{brl(p["preco"])}</strong><span class="buy-sub">Em até 12x · compra garantida</span>
-          <a class="btn" href="{e(p.get("link") or cfg["loja"])}" target="_blank" rel="noopener">Comprar no Mercado Livre</a></div>
-        <div class="buy-opt buy-direct"><span class="buy-lbl">Direto com a DL Electronic</span><strong class="buy-price">{brl(p["precoDireto"])}</strong><span class="buy-sub">Pagamento via Pix · frete a combinar</span>
-          <a class="btn btn-wa" href="{e(wa(f"Olá! Quero comprar o produto {p['nome']} por {brl(p['precoDireto'])} (compra direta)."))}" target="_blank" rel="noopener">Comprar pelo WhatsApp</a></div>'''
+        extra = ", ou boleto · frete calculado pelo CEP"
+        buy = f'''<div class="buy-opt buy-site-principal"><span class="buy-lbl">Compre direto no site</span><strong class="buy-price">{brl(p["precoDireto"])}<small class="buy-price-tag"> no Pix</small></strong>
+          <span class="buy-sub buy-sub-cartao js-pcartao" data-id="{e(p["id"])}" data-extra="{e(extra)}">ou {brl(preco_cartao(p))} em até {ck.get("parcelas", 12)}x no cartão{extra}</span>
+          <p class="dispo {"dispo-enc" if prazo(p) else "dispo-ok"}">{texto_dispo(p)}</p>
+          <button type="button" class="btn js-comprar" data-id="{e(p["id"])}" aria-label="Comprar {e(p["nome"])}">Comprar</button></div>'''
+        if p.get("preco") and not p.get("soDireto"):
+            buy += f'''
+        <a class="ml-alt" href="{e(p.get("link") or cfg["loja"])}" target="_blank" rel="noopener">Também no Mercado Livre: <b>{brl(p["preco"])}</b> em até 12x →</a>'''
 
     tec = ""
     if p.get("aplicacao"):
@@ -144,7 +155,7 @@ def pagina(p):
           <h1 class="det-title">{e(p["nome"])}</h1>
           <p class="det-resumo">{e(p["resumo"])}</p>
           <div class="buy">{buy}</div>
-          <ul class="selos"><li>Nota fiscal</li><li><a href="/politicas/">Garantia de 90 dias</a></li><li>{"Sob encomenda" if esgotado(p) else (f"Sob encomenda · envio em até {p['prazo']} dias" if p.get("prazo") else "Postagem em até 2 dias úteis")}</li></ul>
+          <ul class="selos"><li>Nota fiscal</li><li><a href="/politicas/">Garantia de 90 dias</a></li><li>{"Prazo combinado no orçamento" if servico(p) else texto_dispo(p)}</li></ul>
         </div>
       </div>
       <div class="det-tec">{tec}</div>
@@ -160,7 +171,7 @@ def pagina(p):
       <p>DL Electronic Solutions LTDA · CNPJ 66.814.414/0001-62</p>
       <p>Rua São Gonçalo, 8-25 · Vila Altinópolis · Bauru/SP · CEP 17012-170</p>
       <p><a href="/politicas/#privacidade">Privacidade</a> · <a href="/politicas/#entrega">Entrega e pagamento</a> · <a href="/politicas/#cancelamento">Cancelamento</a> · <a href="/cancelar/">Cancelar ou desistir da compra</a> · E-mail: <a href="mailto:contato@dlelectronic.com.br">contato@dlelectronic.com.br</a></p>
-      <p><a href="{e(cfg["loja"])}" target="_blank" rel="noopener">Loja oficial no Mercado Livre</a> · <a href="/politicas/">Trocas, devoluções e garantia</a> · <a class="js-wa" data-wa-msg="Olá! Vim pelo site da DL Electronic." href="https://wa.me/5514998714561" target="_blank" rel="noopener">WhatsApp (14) 99871-4561</a></p>
+      <p><a href="/politicas/">Trocas, devoluções e garantia</a> · <a class="js-wa" data-wa-msg="Olá! Vim pelo site da DL Electronic." href="https://wa.me/5514998714561" target="_blank" rel="noopener">WhatsApp (14) 99871-4561</a></p>
     </div>
   </div>
 </footer>
