@@ -28,7 +28,17 @@
     $("detalhes").hidden = false;
     $("link-cancelar").href = "/cancelar/?pedido=" + encodeURIComponent(d.id);
     if (d.status === "pago" || d.status === "pendente") { try { localStorage.removeItem("dl_carrinho"); } catch (e) {} }
+    conversao(d);
     return d.status;
+  }
+  /* Google Ads: conversão "Compra no site" quando o pagamento é aprovado (uma vez por pedido;
+     o transaction_id também evita contagem dupla no Ads). Rótulo em DL_CONFIG.gads.compra. */
+  function conversao(d) {
+    var ga = (window.DL_CONFIG || {}).gads;
+    if (d.status !== "pago" || d.modo === "teste" || !ga || !ga.id || !ga.compra || !window.gtag) return;
+    var chave = "dl_conv_" + d.id;
+    try { if (localStorage.getItem(chave)) return; localStorage.setItem(chave, "1"); } catch (e) {}
+    window.gtag("event", "conversion", { send_to: ga.id + "/" + ga.compra, value: d.total, currency: "BRL", transaction_id: d.id });
   }
   window.DLLoja.pronto.then(function (ck) {
     if (!id || !t || !ck || !ck.api) { $("status").textContent = "Pedido não encontrado."; return; }
