@@ -48,6 +48,7 @@ export default {
 async function rotear(req, env, ctx, url) {
   const p = url.pathname.replace(/\/+$/, "") || "/";
   if (p === "/saude") return json({ ok: true, mp: modoMP(env), frete: env.ME_AMBIENTE || "sandbox" });
+  if (p === "/estoque" && req.method === "GET") return rotaEstoque(env);
   if (p === "/frete" && req.method === "POST") return json(await rotaFrete(await corpo(req), env));
   if (p === "/pedido" && req.method === "POST") return json(await rotaPedido(await corpo(req), env, url));
   if (p.startsWith("/pedido/") && req.method === "GET") return rotaStatus(p.slice(8), url.searchParams.get("t"), env);
@@ -113,14 +114,66 @@ let cacheCat = null;
 async function catalogo(env) {
   if (cacheCat && Date.now() - cacheCat.t < 60e3) return cacheCat.v;
   const base = siteUrl(env), nc = "?nc=" + Date.now();
-  const [js, ck, st] = await Promise.all([
+  const [js, ck, st, est] = await Promise.all([
     fetch(base + "/produtos.js" + nc).then((r) => { if (!r.ok) throw new Error("produtos.js " + r.status); return r.text(); }),
     fetch(base + "/checkout.json" + nc).then((r) => { if (!r.ok) throw new Error("checkout.json " + r.status); return r.json(); }),
     fetch(base + "/ml-status.json" + nc).then((r) => (r.ok ? r.json() : { itens: {} })).catch(() => ({ itens: {} })),
+    fetch(base + "/estoque.json" + nc).then((r) => (r.ok ? r.json() : null)).catch(() => null),
   ]);
-  const v = { produtos: lerProdutos(js), cfg: ck, ml: (st && st.itens) || {} };
+  const v = { produtos: lerProdutos(js), cfg: ck, ml: (st && st.itens) || {}, estoque: est };
   cacheCat = { t: Date.now(), v };
   return v;
+}
+
+/* ---------------- estoque disponível ----------------
+   Base: estoque.json do site, gravado pela sincronização com o app Controle de vendas
+   ({ em, itens: { id: qtd }, registrados: [pedidos do site que o app já lançou] }).
+   Sem estoque.json, vale o campo estoque de produtos.js.
+   Cada venda paga no site fica guardada no KV (vendas-site:<modo>) e é descontada da base
+   até o app lançar o pedido (aparece em "registrados"), para não descontar duas vezes. */
+
+const chaveVendas = (modo) => "vendas-site:" + modo;
+
+async function lerVendasSite(env, modo) {
+  const raw = env.PEDIDOS && await env.PEDIDOS.get(chaveVendas(modo));
+  return raw ? JSON.parse(raw) : [];
+}
+
+export function calcularDisponivel(produtos, estoque, vendas) {
+  const base = {};
+  for (const [id, p] of Object.entries(produtos)) base[id] = Math.max(0, Number(p.estoque) || 0);
+  if (estoque && estoque.itens) for (const [id, q] of Object.entries(estoque.itens)) if (id in base) base[id] = Math.max(0, Number(q) || 0);
+  const reg = new Set((estoque && estoque.registrados) || []);
+  for (const v of vendas) {
+    if (reg.has(v.pedido)) continue;
+    for (const it of v.itens) if (it.id in base) base[it.id] = Math.max(0, base[it.id] - it.qtd);
+  }
+  return base;
+}
+
+async function disponiveis(env, cat, modo = modoMP(env)) {
+  return calcularDisponivel(cat.produtos, cat.estoque, await lerVendasSite(env, modo));
+}
+
+async function registrarVendaSite(env, p) {
+  const lista = await lerVendasSite(env, p.modo);
+  if (lista.some((v) => v.pedido === p.id)) return;
+  const limite = Date.now() - 30 * 86400e3;
+  const nova = lista.filter((v) => Date.parse(v.pagoEm) > limite);
+  nova.push({ pedido: p.id, pagoEm: p.pagoEm, itens: p.itens.map((i) => ({ id: i.id, qtd: i.qtd })) });
+  await env.PEDIDOS.put(chaveVendas(p.modo), JSON.stringify(nova));
+}
+
+async function retirarVendaSite(env, p) {
+  const lista = await lerVendasSite(env, p.modo);
+  const nova = lista.filter((v) => v.pedido !== p.id);
+  if (nova.length !== lista.length) await env.PEDIDOS.put(chaveVendas(p.modo), JSON.stringify(nova));
+}
+
+async function rotaEstoque(env) {
+  const cat = await catalogo(env);
+  const disp = await disponiveis(env, cat);
+  return json({ em: (cat.estoque && cat.estoque.em) || null, itens: disp }, 200, { "cache-control": "public, max-age=30" });
 }
 
 /* Lê os campos de cada produto de produtos.js sem executar o arquivo.
@@ -162,7 +215,7 @@ export function precoItem(p, forma, cfg) {
 }
 
 /* Confere a lista enviada pelo navegador e devolve os itens com preço e nome do catálogo. */
-function conferirItens(lista, cat, forma) {
+function conferirItens(lista, cat, forma, disp = {}) {
   if (!Array.isArray(lista) || !lista.length) falha("Carrinho vazio.");
   if (lista.length > LIMITE_ITENS) falha("Itens demais no carrinho.");
   const vistos = new Set();
@@ -177,7 +230,7 @@ function conferirItens(lista, cat, forma) {
     if (p.chegando) falha(p.nome + " ainda está chegando. Reserve pelo WhatsApp.");
     /* Estoque do site (campo estoque em produtos.js): com unidades suficientes, envio imediato;
        senão, sob encomenda (campo prazo, padrão 45 dias). O estoque do Mercado Livre não bloqueia. */
-    const prazo = (p.estoque || 0) >= qtd ? 0 : (p.prazo || PRAZO_ENCOMENDA);
+    const prazo = (disp[id] ?? (p.estoque || 0)) >= qtd ? 0 : (p.prazo || PRAZO_ENCOMENDA);
     const envio = { ...(cat.cfg.envioPadrao || {}), ...((cat.cfg.envio || {})[id] || {}) };
     return { id, nome: p.nome, marca: p.marca || "", modelo: modeloDe(p), qtd, unit: forma ? precoItem(p, forma, cat.cfg) : p.precoDireto, prazo, envio, ref: p.precoDireto };
   });
@@ -221,7 +274,7 @@ async function cotarFrete(cep, itens, env) {
 
 async function rotaFrete(b, env) {
   const cat = await catalogo(env);
-  const itens = conferirItens(b.itens, cat, null);
+  const itens = conferirItens(b.itens, cat, null, await disponiveis(env, cat));
   const opcoes = await cotarFrete(b.cep, itens, env);
   if (!opcoes.length) falha("Nenhuma transportadora atende esse CEP com esses itens. Fale com a gente pelo WhatsApp.");
   return { opcoes, postagemDias: cat.cfg.postagemDias || 2 };
@@ -275,7 +328,7 @@ async function rotaPedido(b, env, url) {
   const forma = b.forma === "cartao" ? "cartao" : b.forma === "pix" ? "pix" : falha("Escolha a forma de pagamento.");
   if (b.aceite !== true) falha("É preciso aceitar as políticas da loja.");
   const cat = await catalogo(env);
-  const itens = conferirItens(b.itens, cat, forma);
+  const itens = conferirItens(b.itens, cat, forma, await disponiveis(env, cat));
   const comp = conferirComprador(b.comprador);
 
   // frete: cota de novo aqui e usa o valor do servidor
@@ -391,6 +444,7 @@ async function aplicarPagamento(p, pagId, pg, env, ctx) {
   if (aprovadoAgora) {
     if (Number(pg.transaction_amount) + 0.01 >= p.total) {
       p.pago = true; p.status = "pago"; p.pagoEm = pg.date_approved || new Date().toISOString();
+      await reservarEstoque(p, env);
     } else {
       p.status = "verificar"; // valor pago menor que o total do pedido
     }
@@ -399,6 +453,7 @@ async function aplicarPagamento(p, pagId, pg, env, ctx) {
     else if (["rejected", "cancelled"].includes(pg.status)) p.status = "recusado";
   } else if (["refunded", "charged_back"].includes(pg.status) && p.status !== "estornado") {
     p.status = "estornado"; p.estornadoEm = new Date().toISOString(); estornoAgora = true;
+    await retirarVendaSite(env, p).catch((e) => console.log("estoque:", e && e.message));
   }
   await env.PEDIDOS.put("pedido:" + id, JSON.stringify(p));
 
@@ -408,11 +463,27 @@ async function aplicarPagamento(p, pagId, pg, env, ctx) {
   return p;
 }
 
+/* Na aprovação: confere se ainda há unidade para os itens de pronta entrega (outro comprador pode
+   ter pago antes). Se acabou, o item passa para encomenda e o comprador é avisado no e-mail.
+   Depois guarda a venda para descontar do estoque do site. */
+async function reservarEstoque(p, env) {
+  try {
+    const cat = await catalogo(env);
+    const disp = await disponiveis(env, cat, p.modo);
+    for (const it of p.itens) {
+      if (it.prazo || !(it.id in disp) || disp[it.id] >= it.qtd) continue;
+      const prod = cat.produtos[it.id] || {};
+      it.prazo = prod.prazo || PRAZO_ENCOMENDA; it.prazoMudou = true; p.prazoMudou = true;
+    }
+    await registrarVendaSite(env, p);
+  } catch (e) { console.log("estoque:", e && e.message); }
+}
+
 async function depoisDoPagamento(p, env) {
   const c = p.comprador;
   const linhas = [
     `✅ Pedido pago ${p.id}${p.modo === "teste" ? " (TESTE)" : ""}`,
-    ...p.itens.map((i) => `• ${i.qtd}× ${i.nome} — ${brl(i.unit)}`),
+    ...p.itens.map((i) => `• ${i.qtd}× ${i.nome} — ${brl(i.unit)}${i.prazoMudou ? " ⚠️ estoque acabou: passou para encomenda" : ""}`),
     `Frete: ${p.frete.empresa} ${p.frete.nome} ${brl(p.frete.preco)}`,
     `Total: ${brl(p.total)} (${p.forma === "pix" ? "Pix" : "cartão/boleto"})`,
     "", `${c.nome} · ${c.doc.length === 11 ? "CPF" : "CNPJ"} ${c.doc}`, `${c.email} · ${c.telefone}`,
@@ -531,7 +602,7 @@ export function textoVenda(p, evento) {
   };
   const resumo = [
     `${evento === "estorno" ? "Estorno" : "Venda"} no site — pedido ${p.id}`,
-    ...p.itens.map((i) => `${i.qtd}× ${i.nome} — ${brl(i.unit)} (${tipoItem(i)})`),
+    ...p.itens.map((i) => `${i.qtd}× ${i.nome} — ${brl(i.unit)} (${tipoItem(i)})${i.prazoMudou ? " — ATENÇÃO: o estoque acabou antes deste pagamento; o comprador foi avisado do prazo de encomenda" : ""}`),
     `Frete: ${p.frete.empresa} ${p.frete.nome} ${brl(p.frete.preco)}`,
     `Total: ${brl(p.total)} (${p.forma === "pix" ? "Pix" : "cartão/boleto"})`,
     `Cliente: ${c.nome} · ${c.doc.length === 11 ? "CPF" : "CNPJ"} ${c.doc} · ${c.email} · ${c.telefone}`,
@@ -557,6 +628,8 @@ export function textoCliente(p, env) {
     `Total pago: ${brl(p.total)} (${p.forma === "pix" ? "Pix" : "cartão/boleto"})`, "",
     encomenda ? `Prazo: item sob encomenda, prazo médio de ${encomenda} dias para o envio, mais o prazo da transportadora (${p.frete.prazo || "?"} dias úteis).`
       : `Prazo: postagem em até 2 dias úteis, mais o prazo da transportadora (${p.frete.prazo || "?"} dias úteis).`,
+    ...(p.prazoMudou ? ["",
+      `Aviso importante: a última unidade em estoque de ${p.itens.filter((i) => i.prazoMudou).map((i) => i.nome).join(", ")} foi vendida pouco antes da aprovação do seu pagamento. Por isso o item passou para encomenda, com o prazo acima. Se preferir não esperar, você pode cancelar e receber o valor de volta: ${site}/cancelar/?pedido=${encodeURIComponent(p.id)}`] : []),
     `Entrega em: ${c.rua}, ${c.numero}${c.complemento ? " – " + c.complemento : ""} – ${c.bairro} – ${c.cidade}/${c.uf} – CEP ${c.cep}`, "",
     "A nota fiscal e o código de rastreio seguem por e-mail quando o pedido for postado.",
     `Acompanhe o pedido: ${site}/pedido/?id=${encodeURIComponent(p.id)}&t=${p.token}`,

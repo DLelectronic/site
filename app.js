@@ -68,7 +68,20 @@
     return pz ? "Sob encomenda · prazo médio de " + pz + " dias" : "Pronta entrega · envio imediato";
   }
   function dispo(p, tag) {
-    return el(tag || "p", "dispo " + (prazoDe(p) ? "dispo-enc" : "dispo-ok"), textoDispo(p));
+    var d = el(tag || "p", tag === "li" ? "js-dispo" : "dispo js-dispo " + (prazoDe(p) ? "dispo-enc" : "dispo-ok"), textoDispo(p));
+    d.dataset.id = p.id;
+    return d;
+  }
+  /* Estoque ao vivo (servidor de checkout: estoque do app menos as vendas do site ainda não lançadas). */
+  function aplicarEstoque(mapa) {
+    if (!mapa) return;
+    itens.forEach(function (p) { if (Object.prototype.hasOwnProperty.call(mapa, p.id)) p.estoque = mapa[p.id]; });
+    document.querySelectorAll(".js-dispo").forEach(function (d) {
+      var p = itens.find(function (x) { return x.id === d.dataset.id; });
+      if (!p) return;
+      d.textContent = textoDispo(p);
+      if (d.classList.contains("dispo")) { d.classList.toggle("dispo-ok", !prazoDe(p)); d.classList.toggle("dispo-enc", !!prazoDe(p)); }
+    });
   }
   var fatorCartao = 1.05, parcelas = 12; /* atualizados com /checkout.json */
   function precoCartao(p) { return p.precoCartao || Math.round(p.precoDireto * fatorCartao / 5) * 5; }
@@ -221,7 +234,7 @@
     }
     info.appendChild(buy);
     var selos = el("ul", "selos");
-    selos.append(el("li", null, "Nota fiscal"), el("li", null, "Garantia de 90 dias"), el("li", null, servico(p) ? "Prazo combinado no orçamento" : textoDispo(p)));
+    selos.append(el("li", null, "Nota fiscal"), el("li", null, "Garantia de 90 dias"), servico(p) ? el("li", null, "Prazo combinado no orçamento") : dispo(p, "li"));
     info.appendChild(selos);
 
     if (p.software) {
@@ -392,7 +405,14 @@
           .then(function (r) { return r.json(); }).then(function (sd) { ck._mp = sd.mp; return ck; })
           .catch(function () { return ck; });
       })
-      .then(function () { contador(); ajustarBotoes(); return ck; })
+      .then(function () {
+        contador(); ajustarBotoes();
+        if (!ck || !ck.api) return ck;
+        return fetch(ck.api.replace(/\/+$/, "") + "/estoque", { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (e) { aplicarEstoque(e && e.itens); return ck; })
+          .catch(function () { return ck; });
+      })
       .catch(function () { return null; });
   })();
 

@@ -1,0 +1,21 @@
+{
+ "_leia": "Gerado por ferramentas/estoque_do_app.py a partir do app Controle de vendas. Não edite à mão.",
+ "em": "2026-12-20T13:44:17Z",
+ "itens": {
+  "dop-107bv": 1,
+  "dop-107dv": 1,
+  "dtk-delta": 1,
+  "kinco-gl070e": 3,
+  "topping-dx3-pro-plus": 2,
+  "topping-dx5-ii": 0,
+  "ktp700-basic": 0,
+  "smart-700-ie-v4": 0,
+  "s7-200-smart": 0,
+  "hikrobot-mv-cs016": 0,
+  "hikrobot-cs016-10gc": 0,
+  "hikrobot-cs050-10gc": 0
+ },
+ "registrados": [
+  "DL261219-A2TGE"
+ ]
+}

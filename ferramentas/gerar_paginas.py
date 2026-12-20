@@ -91,7 +91,7 @@ def pagina(p):
         extra = ", ou boleto · frete calculado pelo CEP"
         buy = f'''<div class="buy-opt buy-site-principal"><span class="buy-lbl">Compre direto no site</span><strong class="buy-price">{brl(p["precoDireto"])}<small class="buy-price-tag"> no Pix</small></strong>
           <span class="buy-sub buy-sub-cartao js-pcartao" data-id="{e(p["id"])}" data-extra="{e(extra)}">ou {brl(preco_cartao(p))} em até {ck.get("parcelas", 12)}x no cartão{extra}</span>
-          <p class="dispo {"dispo-enc" if prazo(p) else "dispo-ok"}">{texto_dispo(p)}</p>
+          <p class="dispo js-dispo {"dispo-enc" if prazo(p) else "dispo-ok"}" data-id="{e(p["id"])}">{texto_dispo(p)}</p>
           <button type="button" class="btn js-comprar" data-id="{e(p["id"])}" aria-label="Comprar {e(p["nome"])}">Comprar</button></div>'''
         if p.get("preco") and not p.get("soDireto"):
             buy += f'''
@@ -155,7 +155,7 @@ def pagina(p):
           <h1 class="det-title">{e(p["nome"])}</h1>
           <p class="det-resumo">{e(p["resumo"])}</p>
           <div class="buy">{buy}</div>
-          <ul class="selos"><li>Nota fiscal</li><li><a href="/politicas/">Garantia de 90 dias</a></li><li>{"Prazo combinado no orçamento" if servico(p) else texto_dispo(p)}</li></ul>
+          <ul class="selos"><li>Nota fiscal</li><li><a href="/politicas/">Garantia de 90 dias</a></li>{"<li>Prazo combinado no orçamento</li>" if servico(p) else f'<li class="js-dispo" data-id="{e(p["id"])}">{texto_dispo(p)}</li>'}</ul>
         </div>
       </div>
       <div class="det-tec">{tec}</div>
