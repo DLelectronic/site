@@ -53,6 +53,8 @@ async function rotear(req, env, ctx, url) {
   if (p === "/pedido" && req.method === "POST") return json(await rotaPedido(await corpo(req), env, url));
   if (p.startsWith("/pedido/") && req.method === "GET") return rotaStatus(p.slice(8), url.searchParams.get("t"), env);
   if (p === "/webhook/mp" && req.method === "POST") return rotaWebhook(req, env, ctx, url);
+  /* Notificações do Mercado Livre: por enquanto só confirma o recebimento (a integração vem depois). */
+  if (p === "/webhook/ml" && req.method === "POST") return new Response(null, { status: 200 });
   if (p === "/solicitacao" && req.method === "POST") return json(await rotaSolicitacao(await corpo(req), env, ctx));
   if (p === "/admin" && req.method === "GET") return rotaAdmin(req, env);
   if (p === "/admin/simular" && req.method === "POST") return rotaSimular(req, env, ctx);
