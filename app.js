@@ -144,7 +144,10 @@
     return c;
   }
   var gridAudio = document.getElementById("grid-audio");
-  if (grid) itens.forEach(function (p) { (p.cat === "Áudio" && gridAudio ? gridAudio : grid).appendChild(card(p)); });
+  var ordem = cfg.ordemHome || [];
+  function pos(p) { var i = ordem.indexOf(p.id); return i < 0 ? ordem.length + itens.indexOf(p) : i; }
+  if (grid) itens.slice().sort(function (a, b) { return pos(a) - pos(b); })
+    .forEach(function (p) { (p.cat === "Áudio" && gridAudio ? gridAudio : grid).appendChild(card(p)); });
 
   /* ---------- busca por código ---------- */
   var catAtual = "todos";
