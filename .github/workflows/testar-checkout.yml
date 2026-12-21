@@ -16,7 +16,7 @@ on:
         type: boolean
         default: false
       pedido:
-        description: "Também criar um pedido de teste no Mercado Pago (só em modo de teste)"
+        description: "Também criar um pedido de teste no Mercado Pago (em produção só cria a preferência, sem cobrar)"
         type: boolean
         default: false
 
@@ -45,7 +45,7 @@ jobs:
         run: |
           api=$(jq -r .api checkout.json)
           modo=$(curl -sS "$api/saude" | jq -r .mp)
-          [ "$modo" = "teste" ] || { echo "Servidor em produção: pedido de teste não criado."; exit 0; }
+          # Em produção: só cria a preferência no Mercado Pago (nada é cobrado; expira em 48 h) e não simula pagamento.
           frete=$(curl -sS -X POST "$api/frete" -H 'content-type: application/json' -H 'origin: https://dlelectronic.com.br' \
             -d '{"cep":"01310100","itens":[{"id":"dop-107bv","qtd":1}]}' | jq -r '.opcoes[0].id')
           curl -sS -X POST "$api/pedido" -H 'content-type: application/json' -H 'origin: https://dlelectronic.com.br' -d @- <<JSON > "$RUNNER_TEMP/pedido.json"
@@ -56,6 +56,7 @@ jobs:
           jq '{pedido, total, link: (.url // "" | sub("\\?.*"; "")), erro}' "$RUNNER_TEMP/pedido.json"
           id=$(jq -r .pedido "$RUNNER_TEMP/pedido.json"); t=$(jq -r .token "$RUNNER_TEMP/pedido.json")
           echo "== situação antes:"; curl -sS "$api/pedido/$id?t=$t" | jq -c '{id, status}'
+          [ "$modo" = "teste" ] || { echo "Servidor em produção: preferência criada sem pagamento; nada foi cobrado."; exit 0; }
           echo "== simulando pagamento aprovado:"
           curl -sS -u "teste:$SENHA" -X POST "$api/admin/simular" -H 'content-type: application/json' -d "{\"pedido\":\"$id\",\"status\":\"approved\"}"; echo
           echo "== situação depois (o que a página /pedido/ mostra):"; curl -sS "$api/pedido/$id?t=$t" | jq -c '{id, status, total}'
