@@ -345,10 +345,9 @@ async function rotaPedido(b, env, url) {
   const [primeiro, ...resto] = comp.nome.split(" ");
 
   const pref = {
-    items: [
-      ...itens.map((it) => ({ id: it.id, title: it.nome.slice(0, 250), quantity: it.qtd, unit_price: it.unit, currency_id: "BRL", category_id: "electronics" })),
-      { id: "frete", title: `Frete ${frete.empresa} ${frete.nome}`.trim(), quantity: 1, unit_price: frete.preco, currency_id: "BRL" },
-    ],
+    items: itens.map((it) => ({ id: it.id, title: it.nome.slice(0, 250), quantity: it.qtd, unit_price: it.unit, currency_id: "BRL", category_id: "electronics" })),
+    /* Frete fora de items (pedido do suporte do Mercado Pago: como item, entrava na NF-e como produto). */
+    shipments: { mode: "not_specified", cost: frete.preco },
     payer: {
       name: primeiro, surname: resto.join(" "), email: comp.email,
       identification: { type: comp.doc.length === 11 ? "CPF" : "CNPJ", number: comp.doc },
@@ -444,7 +443,9 @@ async function aplicarPagamento(p, pagId, pg, env, ctx) {
   const aprovadoAgora = !p.pago && pg.status === "approved";
   let estornoAgora = false;
   if (aprovadoAgora) {
-    if (Number(pg.transaction_amount) + 0.01 >= p.total) {
+    /* Com o frete em shipments, conferimos o valor com e sem o shipping_amount do pagamento. */
+    const pagoValor = Number(pg.transaction_amount) || 0, comFrete = pagoValor + (Number(pg.shipping_amount) || 0);
+    if (pagoValor + 0.01 >= p.total || comFrete + 0.01 >= p.total) {
       p.pago = true; p.status = "pago"; p.pagoEm = pg.date_approved || new Date().toISOString();
       await reservarEstoque(p, env);
     } else {
