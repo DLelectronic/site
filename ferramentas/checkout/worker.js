@@ -195,7 +195,7 @@ export function lerProdutos(js) {
     out[id] = {
       id, nome: str("nome") || id, marca: str("marca"), modelo: str("modelo"),
       preco: num("preco"), precoDireto: num("precoDireto"), precoCartao: num("precoCartao"),
-      prazo: num("prazo"), estoque: num("estoque"), chegando: str("chegando"),
+      prazo: num("prazo"), estoque: num("estoque"), sku: str("sku"), ncm: str("ncm"), chegando: str("chegando"),
       esgotado: /(?<![A-Za-z])esgotado:\s*true/.test(b), soDireto: /(?<![A-Za-z])soDireto:\s*true/.test(b),
     };
   });
@@ -234,7 +234,7 @@ function conferirItens(lista, cat, forma, disp = {}) {
        senão, sob encomenda (campo prazo, padrão 45 dias). O estoque do Mercado Livre não bloqueia. */
     const prazo = (disp[id] ?? (p.estoque || 0)) >= qtd ? 0 : (p.prazo || PRAZO_ENCOMENDA);
     const envio = { ...(cat.cfg.envioPadrao || {}), ...((cat.cfg.envio || {})[id] || {}) };
-    return { id, nome: p.nome, marca: p.marca || "", modelo: modeloDe(p), qtd, unit: forma ? precoItem(p, forma, cat.cfg) : p.precoDireto, prazo, envio, ref: p.precoDireto };
+    return { id, sku: p.sku || "", nome: p.nome, marca: p.marca || "", modelo: modeloDe(p), qtd, unit: forma ? precoItem(p, forma, cat.cfg) : p.precoDireto, prazo, envio, ref: p.precoDireto };
   });
 }
 
@@ -345,7 +345,8 @@ async function rotaPedido(b, env, url) {
   const [primeiro, ...resto] = comp.nome.split(" ");
 
   const pref = {
-    items: itens.map((it) => ({ id: it.id, title: it.nome.slice(0, 250), quantity: it.qtd, unit_price: it.unit, currency_id: "BRL", category_id: "electronics" })),
+    /* id do item = SKU da DL (o mesmo do catálogo do Mercado Pago, ex.: DTK = 1029); sem SKU, o id do site. */
+    items: itens.map((it) => ({ id: it.sku || it.id, title: it.nome.slice(0, 250), quantity: it.qtd, unit_price: it.unit, currency_id: "BRL", category_id: "electronics" })),
     /* Frete fora de items (pedido do suporte do Mercado Pago: como item, entrava na NF-e como produto). */
     shipments: { mode: "not_specified", cost: frete.preco },
     payer: {
@@ -601,11 +602,11 @@ export function textoVenda(p, evento) {
     evento, pedido: p.id, pagoEm: p.pagoEm || null, status: p.status, forma: p.forma, total: p.total,
     frete: { empresa: p.frete.empresa, nome: p.frete.nome, preco: p.frete.preco },
     cliente: { nome: c.nome, doc: c.doc, email: c.email, telefone: c.telefone, cidade: c.cidade, uf: c.uf },
-    itens: p.itens.map((i) => ({ id: i.id, marca: i.marca || "", modelo: i.modelo || "", nome: i.nome, qtd: i.qtd, unit: i.unit, tipo: tipoItem(i) })),
+    itens: p.itens.map((i) => ({ id: i.id, sku: i.sku || "", marca: i.marca || "", modelo: i.modelo || "", nome: i.nome, qtd: i.qtd, unit: i.unit, tipo: tipoItem(i) })),
   };
   const resumo = [
     `${evento === "estorno" ? "Estorno" : "Venda"} no site — pedido ${p.id}`,
-    ...p.itens.map((i) => `${i.qtd}× ${i.nome} — ${brl(i.unit)} (${tipoItem(i)})${i.prazoMudou ? " — ATENÇÃO: o estoque acabou antes deste pagamento; o comprador foi avisado do prazo de encomenda" : ""}`),
+    ...p.itens.map((i) => `${i.qtd}× ${i.nome}${i.sku ? " (SKU " + i.sku + ")" : ""} — ${brl(i.unit)} (${tipoItem(i)})${i.prazoMudou ? " — ATENÇÃO: o estoque acabou antes deste pagamento; o comprador foi avisado do prazo de encomenda" : ""}`),
     `Frete: ${p.frete.empresa} ${p.frete.nome} ${brl(p.frete.preco)}`,
     `Total: ${brl(p.total)} (${p.forma === "pix" ? "Pix" : "cartão/boleto"})`,
     `Cliente: ${c.nome} · ${c.doc.length === 11 ? "CPF" : "CNPJ"} ${c.doc} · ${c.email} · ${c.telefone}`,

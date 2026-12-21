@@ -6,6 +6,9 @@
      com 0 (ou sem o campo) mostra "Sob encomenda · prazo médio de 45 dias".
      Atualize ao vender a última unidade ou ao receber mercadoria.
    prazo: (opcional) dias de encomenda quando não há estoque; padrão 45.
+   sku: código interno da DL (planilha "SKUs e NCMs"); vai para o Mercado Pago como id do item.
+     Produto novo ganha o próximo número livre da planilha.
+   ncm: NCM do produto (8 dígitos), conferir com a documentação fiscal.
    Painéis (cat "Painéis") são serviço: orçamento pelo WhatsApp, sem botão Comprar. */
 window.DL_CONFIG = {
   whatsapp: "5514998714561",
@@ -18,7 +21,7 @@ window.DL_CONFIG = {
 };
 
 window.DL_PRODUTOS = [
-  { id: "painel-delta", nome: "Painel de Comando CLP + IHM 7\" Delta", cat: "Painéis", marca: "Delta",
+  { id: "painel-delta", sku: "1034", ncm: "85371090", nome: "Painel de Comando CLP + IHM 7\" Delta", cat: "Painéis", marca: "Delta",
     resumo: "Painel montado e testado: CLP Delta DVP-SS2, IHM touch 7\" e comandos na porta.",
     soDireto: true, precoDireto: 7990,
     img: "img/painel-delta-frente.png",
@@ -45,7 +48,7 @@ window.DL_PRODUTOS = [
     fichaNota: "Especificações do painel padrão. Alterações sob consulta.",
     nota: "O painel é entregue com o CLP e a IHM sem programa de aplicação. O serviço de programação do CLP e de desenvolvimento das telas da IHM, sob medida para a sua máquina ou processo, é orçado sob consulta. Fale com a gente pelo WhatsApp.",
     waMsg: "Olá! Tenho interesse no Painel de Comando CLP + IHM 7\" Delta por R$ 7.990. Pode me passar prazo e condições?" },
-  { id: "vfd007el21a", nome: "Inversor de Frequência Delta VFD007EL21A — 1 CV 220 V", cat: "Inversores", marca: "Delta",
+  { id: "vfd007el21a", sku: "1043", ncm: "85044050", nome: "Inversor de Frequência Delta VFD007EL21A — 1 CV 220 V", cat: "Inversores", marca: "Delta",
     resumo: "VFD-EL 0,75 kW, entrada 220 V monofásica, saída trifásica, filtro EMC e RS-485.",
     soDireto: true, precoDireto: 1290, estoque: 0,
     img: "img/vfd007el21a-1.jpg",
@@ -76,7 +79,7 @@ window.DL_PRODUTOS = [
     ],
     fichaNota: "Dados conforme a documentação do fabricante. Confirme o código do modelo antes de comprar.",
     waMsg: "Olá! Tenho interesse no Inversor Delta VFD007EL21A (1 CV 220 V) por R$ 1.290. Tem disponível?" },
-  { id: "dop-107bv", nome: "IHM Delta DOP-107BV", cat: "IHM", marca: "Delta", pagina: true,
+  { id: "dop-107bv", sku: "1001", ncm: "85371090", nome: "IHM Delta DOP-107BV", cat: "IHM", marca: "Delta", pagina: true,
     resumo: 'Tela touch 7" TFT 800×480, 2 portas seriais e USB.',
     aplicacao: "IHM de 7\" de entrada da linha DOP-100, muito usada em máquinas têxteis, bobinadeiras, estações de bombeamento, fornos industriais, equipamentos de climatização e linhas de transporte. Comunica por serial com CLPs Delta (DVP, AS), inversores e servos Delta e com CLPs de outras marcas via Modbus. É reposição direta em máquinas nacionais e chinesas que já saem de fábrica com ela.",
     ficha: [
@@ -107,7 +110,7 @@ window.DL_PRODUTOS = [
     ],
     preco: 1250, precoDireto: 1120, estoque: 1, img: "img/dop-107bv-caixa.jpg",
     link: "https://www.mercadolivre.com.br/ihm-delta-dop-107bv-7-polegadas-novo-e-lacrado-com-nf/p/MLB2104500154?pdp_filters=item_id%3AMLB4705073763" },
-  { id: "dop-107dv", nome: "IHM Delta DOP-107DV com Ethernet", cat: "IHM", marca: "Delta", pagina: true,
+  { id: "dop-107dv", sku: "1040", ncm: "85371090", nome: "IHM Delta DOP-107DV com Ethernet", cat: "IHM", marca: "Delta", pagina: true,
     resumo: 'Tela touch 7" TFT 800×480 com Ethernet, 2 portas seriais e USB.',
     fotoNota: "Imagem ilustrativa da linha DOP-100: a frente é igual à da DOP-107BV; a DOP-107DV tem porta Ethernet na traseira.",
     aplicacao: "IHM de 7\" da linha DOP-100 com porta Ethernet integrada. Além das duas seriais (RS-232 / RS-422 / RS-485), comunica por rede com CLPs Delta (AS, DVP-SE) e de outras marcas via Modbus TCP, permite transferir o projeto e fazer manutenção pela rede e integrar a máquina a sistemas de supervisão. Indicada para máquinas e processos que precisam de comunicação em rede: estações de bombeamento, climatização, fornos industriais, linhas de transporte, bancadas de teste e retrofit de máquinas que hoje usam IHM só serial.",
@@ -137,7 +140,7 @@ window.DL_PRODUTOS = [
     preco: 1490, precoDireto: 1255, estoque: 1, img: "img/dop-107bv.jpg",
     imgs: ["img/dop-107bv.jpg"] },
 
-  { id: "ktp700-basic", nome: "IHM Siemens KTP700 Basic", cat: "IHM", marca: "Siemens",
+  { id: "ktp700-basic", sku: "1005", ncm: "85371090", nome: "IHM Siemens KTP700 Basic", cat: "IHM", marca: "Siemens",
     resumo: 'Painel SIMATIC 7" com 8 teclas e PROFINET.',
     aplicacao: "Painel de operação básico da Siemens para máquinas e processos com CLPs S7-1200 e S7-1500 via PROFINET. Combina touch com 8 teclas de função programáveis, útil onde o operador usa luva. Configurado no TIA Portal, é o padrão em boa parte das máquinas novas no Brasil.",
     ficha: [
@@ -157,7 +160,7 @@ window.DL_PRODUTOS = [
     preco: 3790, precoDireto: 3056, estoque: 0, img: "img/ktp700-basic.jpg",
     link: "https://www.mercadolivre.com.br/ihm-7-siemens-ktp700-basic-simatic/up/MLBU3929099882?pdp_filters=item_id%3AMLB6831114516" },
 
-  { id: "smart-700-ie-v4", nome: "IHM Siemens Smart 700 IE V4", cat: "IHM", marca: "Siemens",
+  { id: "smart-700-ie-v4", sku: "1003", ncm: "85371090", nome: "IHM Siemens Smart 700 IE V4", cat: "IHM", marca: "Siemens",
     resumo: 'SMART LINE 7" com Ethernet e RS-422/485.',
     aplicacao: "IHM da linha SMART da Siemens, feita para trabalhar com o CLP S7-200 SMART em máquinas compactas: sopradoras e injetoras de plástico, fornos, compressores, estações de tratamento de água e painéis de utilidades. Comunica por Ethernet ou RS-485 e é configurada no WinCC flexible SMART, gratuito.",
     ficha: [
@@ -184,7 +187,7 @@ window.DL_PRODUTOS = [
     preco: 1750, precoDireto: 1630, estoque: 0, img: "img/smart-700-ie-v4-caixa.jpg",
     link: "https://www.mercadolivre.com.br/ihm-siemens-smart-700-ie-v4/up/MLBU3559259807?pdp_filters=item_id%3AMLB4695663787" },
 
-  { id: "kinco-gl070e", nome: "IHM Kinco GL070E", cat: "IHM", marca: "Kinco",
+  { id: "kinco-gl070e", sku: "1033", ncm: "85371090", nome: "IHM Kinco GL070E", cat: "IHM", marca: "Kinco",
     resumo: 'Green Series 7" touch com Ethernet e RS-485.',
     aplicacao: "IHM da linha Green da Kinco, comum em máquinas chinesas de corte a laser, gravação CNC, máquinas têxteis, tratamento de água e equipamentos de processo. Tem Ethernet e duas portas seriais simultâneas, com drivers para a maioria dos CLPs do mercado (Siemens, Delta, Mitsubishi, Omron, Kinco e Modbus).",
     ficha: [
@@ -215,7 +218,7 @@ window.DL_PRODUTOS = [
     preco: 1190, precoDireto: 1023, estoque: 3, img: "img/kinco-gl070e.jpg",
     link: "https://www.mercadolivre.com.br/ihm-kinco-gl070e-7-touch-ethernet-rs485-industrial/up/MLBU4561390179?pdp_filters=item_id%3AMLB7328002370" },
 
-  { id: "s7-200-smart", nome: "CLP Siemens S7-200 SMART", cat: "CLP", marca: "Siemens",
+  { id: "s7-200-smart", sku: "1032", ncm: "85371020", nome: "CLP Siemens S7-200 SMART", cat: "CLP", marca: "Siemens",
     resumo: "CPU SR40: 24 entradas, 16 saídas a relé, Ethernet.",
     aplicacao: "CLP compacto da Siemens para máquinas de pequeno e médio porte: transportadores, bombas, compressores, sopradoras, tratamento de água e automação predial. Alimentado direto em 127/220 V CA, tem Ethernet integrada para programação e comunicação com IHMs SMART, e contadores rápidos para encoders.",
     ficha: [
@@ -240,7 +243,7 @@ window.DL_PRODUTOS = [
     preco: 2370, precoDireto: 2343, estoque: 0, img: "img/s7-200-smart.jpg",
     link: "https://www.mercadolivre.com.br/clp-siemens-simatic-s7-200-smart-novolacrado-com-nt/p/MLB2095778199?pdp_filters=item_id%3AMLB4994098395" },
 
-  { id: "dtk-delta", nome: "Controlador de temperatura Delta DTK", cat: "Controle", marca: "Delta",
+  { id: "dtk-delta", sku: "1029", ncm: "90328982", nome: "Controlador de temperatura Delta DTK", cat: "Controle", marca: "Delta",
     resumo: "PID 48×48 mm, 2 saídas a relé, 100–240 V.",
     aplicacao: "Controlador de temperatura para fornos, estufas, injetoras, extrusoras, banhos e resistências em geral. Trabalha com termopar ou PT100 e controla a carga por relé em PID ou ON/OFF.",
     ficha: [
@@ -259,7 +262,7 @@ window.DL_PRODUTOS = [
     preco: 250, precoDireto: 225, estoque: 1, img: "img/dtk4848-v2.jpg",
     link: "https://www.mercadolivre.com.br/controlador-de-temperatura-dtk-delta/up/MLBU3805211573?pdp_filters=item_id%3AMLB4484937175" },
 
-  { id: "hikrobot-sc3016c", nome: "Câmera Inteligente Hikrobot MV-SC3016C-06M-WBN — Sensor de Visão 1,6 MP Colorido", cat: "Visão", marca: "Hikrobot",
+  { id: "hikrobot-sc3016c", sku: "1044", ncm: "85258919", nome: "Câmera Inteligente Hikrobot MV-SC3016C-06M-WBN — Sensor de Visão 1,6 MP Colorido", cat: "Visão", marca: "Hikrobot",
     resumo: "Câmera com software embarcado: inspeciona, decide OK/NG e avisa o CLP. Sem PC.",
     soDireto: true, precoDireto: 4990, estoque: 0,
     img: "img/hikrobot-sc3016c.jpg",
@@ -299,7 +302,7 @@ window.DL_PRODUTOS = [
     nota: "A câmera é vendida sem configuração. Cabo M12 de 17 vias e fonte 24 Vcc sob consulta. O serviço de configuração da inspeção e de integração com o seu CLP é orçado sob consulta. Fale com a gente pelo WhatsApp.",
     waMsg: "Olá! Tenho interesse na Câmera Inteligente Hikrobot MV-SC3016C por R$ 4.990. Quero conferir se atende a minha aplicação." },
 
-  { id: "hikrobot-mv-cs016", nome: "Câmera industrial Hikrobot MV-CS016-10UC", cat: "Visão", marca: "Hikrobot", pagina: true,
+  { id: "hikrobot-mv-cs016", sku: "1031", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS016-10UC", cat: "Visão", marca: "Hikrobot", pagina: true,
     resumo: "1,6 MP colorida, global shutter, USB 3.0.",
     aplicacao: "Câmera de visão de máquina para inspeção em linha: presença de peças, leitura de códigos, conferência de rótulos e cores, medição e guiagem de robôs. O global shutter congela objetos em movimento rápido sem distorção, e o padrão USB3 Vision funciona com o software MVS da Hikrobot, Halcon, OpenCV e outros.",
     ficha: [
@@ -329,7 +332,7 @@ window.DL_PRODUTOS = [
     preco: 1295, precoDireto: 1490, estoque: 0, img: "img/hikrobot-mv-cs016.jpg",
     link: "https://www.mercadolivre.com.br/camera-industrial-hikrobot-mvcs01610uc-usb-30-16mp/up/MLBU4473594818?pdp_filters=item_id%3AMLB7267176056" },
 
-  { id: "hikrobot-cs016-10gc", nome: "Câmera industrial Hikrobot MV-CS016-10GC", modelo: "MV-CS016-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
+  { id: "hikrobot-cs016-10gc", sku: "1041", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS016-10GC", modelo: "MV-CS016-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
     resumo: "1,6 MP colorida, global shutter, GigE com PoE. Só a câmera.",
     aplicacao: "Câmera GigE de 1,6 MP com global shutter para inspeção em linha: presença de peças, leitura de códigos, conferência de rótulos e cores. Cabo de rede de até 100 m e alimentação por PoE, o que facilita a instalação longe do PC.",
     ficha: [
@@ -357,7 +360,7 @@ window.DL_PRODUTOS = [
     img: "img/hikrobot-cs-gige.jpg",
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
 
-  { id: "hikrobot-cs016-10gc-kit", nome: "Kit câmera Hikrobot MV-CS016-10GC com cabos e fonte", modelo: "Kit MV-CS016-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
+  { id: "hikrobot-cs016-10gc-kit", sku: "1047", ncm: "85258919", nome: "Kit câmera Hikrobot MV-CS016-10GC com cabos e fonte", modelo: "Kit MV-CS016-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
     resumo: "Câmera 1,6 MP GigE + cabo 6 pinos 3 m + cabo de rede 3 m + fonte 12 V.",
     aplicacao: "Câmera GigE de 1,6 MP com global shutter para inspeção em linha: presença de peças, leitura de códigos, conferência de rótulos e cores. Cabo de rede de até 100 m e alimentação por PoE, o que facilita a instalação longe do PC. Kit pronto para ligar: é só escolher a lente.",
     ficha: [
@@ -386,7 +389,7 @@ window.DL_PRODUTOS = [
     img: "img/hikrobot-cs-gige.jpg",
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
 
-  { id: "hikrobot-cs050-10gc", nome: "Câmera industrial Hikrobot MV-CS050-10GC", modelo: "MV-CS050-10GC", cat: "Visão", marca: "Hikrobot", pagina: true,
+  { id: "hikrobot-cs050-10gc", sku: "1039", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS050-10GC", modelo: "MV-CS050-10GC", cat: "Visão", marca: "Hikrobot", pagina: true,
     resumo: "5 MP colorida, sensor 2/3\", global shutter, GigE com PoE. Só a câmera.",
     aplicacao: "Câmera GigE de 5 MP com sensor 2/3\" e global shutter para inspeção de detalhes pequenos: medição, defeitos de superfície, leitura de códigos pequenos e conferência de montagem. Cabo de rede de até 100 m e alimentação por PoE.",
     ficha: [
@@ -412,7 +415,7 @@ window.DL_PRODUTOS = [
     img: "img/hikrobot-cs-gige.jpg",
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
 
-  { id: "hikrobot-cs050-10gc-kit", nome: "Kit câmera Hikrobot MV-CS050-10GC com cabos, fonte e 2 lentes", modelo: "Kit MV-CS050-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
+  { id: "hikrobot-cs050-10gc-kit", sku: "1048", ncm: "85258919", nome: "Kit câmera Hikrobot MV-CS050-10GC com cabos, fonte e 2 lentes", modelo: "Kit MV-CS050-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
     resumo: "Câmera 5 MP GigE + cabos 3 m + fonte 12 V + lentes 16 mm e 25 mm.",
     aplicacao: "Câmera GigE de 5 MP com sensor 2/3\" e global shutter para inspeção de detalhes pequenos: medição, defeitos de superfície, leitura de códigos pequenos e conferência de montagem. Cabo de rede de até 100 m e alimentação por PoE. Kit completo, com duas lentes de 10 MP para ajustar o campo de visão.",
     ficha: [
@@ -439,7 +442,7 @@ window.DL_PRODUTOS = [
     img: "img/hikrobot-cs-gige.jpg",
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
 
-  { id: "hikrobot-cs020-10gc", nome: "Câmera industrial Hikrobot MV-CS020-10GC", modelo: "MV-CS020-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
+  { id: "hikrobot-cs020-10gc", sku: "1045", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS020-10GC", modelo: "MV-CS020-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
     resumo: "2 MP colorida, global shutter, 60 fps, GigE com PoE.",
     aplicacao: "Câmera GigE de 2 MP com global shutter e pixel grande (4,5 µm), muito usada em linhas rápidas: boa sensibilidade com pouca luz e 60 quadros por segundo para inspecionar peças em movimento sem borrão.",
     ficha: [
@@ -463,7 +466,7 @@ window.DL_PRODUTOS = [
     img: "img/hikrobot-cs-gige.jpg",
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
 
-  { id: "hikrobot-cs060-10gc", nome: "Câmera industrial Hikrobot MV-CS060-10GC", modelo: "MV-CS060-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
+  { id: "hikrobot-cs060-10gc", sku: "1046", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS060-10GC", modelo: "MV-CS060-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
     resumo: "6 MP colorida, sensor Sony IMX178, GigE com PoE.",
     aplicacao: "Câmera GigE de 6 MP com ótimo custo por resolução, indicada para inspeção de peças paradas ou lentas: conferência de montagem, leitura de etiquetas e medição em área grande, com um só equipamento.",
     ficha: [
@@ -488,7 +491,7 @@ window.DL_PRODUTOS = [
     img: "img/hikrobot-cs-gige.jpg",
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
 
-  { id: "topping-dx5-ii", nome: "TOPPING DX5 II", cat: "Áudio", marca: "TOPPING", pagina: true,
+  { id: "topping-dx5-ii", sku: "1030", ncm: "85184000", nome: "TOPPING DX5 II", cat: "Áudio", marca: "TOPPING", pagina: true,
     resumo: "DAC e amplificador de fone com dois ES9039Q2M.",
     aplicacao: "DAC e amplificador de fone de mesa para quem quer áudio de referência no computador, no setup de música ou no estúdio caseiro. Toca arquivos em alta resolução, recebe Bluetooth LDAC do celular e também funciona como pré-amplificador para caixas ativas ou amplificador de potência.",
     ficha: [
@@ -510,7 +513,7 @@ window.DL_PRODUTOS = [
     ],
     preco: 2750, precoDireto: 2557, estoque: 0, img: "img/topping-dx5-ii.jpg",
     link: "https://www.mercadolivre.com.br/topping-dx5-2-dac-usb-e-amp-de-fones-lacradopronta-entrega/up/MLBU3825472001?pdp_filters=item_id%3AMLB6664772030" },
-  { id: "topping-dx3-pro-plus", nome: "TOPPING DX3 Pro+", cat: "Áudio", marca: "TOPPING",
+  { id: "topping-dx3-pro-plus", sku: "1035", ncm: "85184000", nome: "TOPPING DX3 Pro+", cat: "Áudio", marca: "TOPPING",
     resumo: "DAC ES9038Q2M e amplificador de fone com Bluetooth LDAC.",
     fotoNota: "Imagem ilustrativa.",
     aplicacao: "DAC e amplificador de fone compacto para mesa: melhora o som do computador, do notebook, do celular ou da TV em fones de ouvido e caixas ativas. Recebe áudio em alta resolução pela USB, pelas entradas óptica e coaxial e por Bluetooth LDAC, e também funciona como DAC puro ou pré-amplificador com controle de volume para caixas ativas e amplificadores. Boa porta de entrada para o áudio hi-fi, com medições de nível de referência.",
@@ -534,7 +537,7 @@ window.DL_PRODUTOS = [
     ],
     preco: 1800, precoDireto: 1564, estoque: 2, img: "img/topping-dx3-pro-plus.jpg",
     link: "https://www.mercadolivre.com.br/up/MLBU5594968155?pdp_filters=item_id%3AMLB7860479566" },
-  { id: "painel-siemens", nome: "Painel de Comando CLP + IHM 7\" Siemens", cat: "Painéis", marca: "Siemens",
+  { id: "painel-siemens", sku: "1049", ncm: "85371090", nome: "Painel de Comando CLP + IHM 7\" Siemens", cat: "Painéis", marca: "Siemens",
     resumo: "Painel montado e testado: CLP S7-200 SMART 24 E / 16 S e IHM SMART 700 IE V4 na porta.",
     soDireto: true, precoDireto: 9990,
     img: "img/painel-siemens-2.jpg",

@@ -62,7 +62,7 @@ def pagina(p):
     ld = {
         "@context": "https://schema.org", "@type": "Product",
         "name": p["nome"], "image": img_abs, "description": p.get("aplicacao") or p["resumo"],
-        "sku": p["id"].upper(), "mpn": p["id"].upper(),
+        "sku": p.get("sku") or p["id"].upper(), "mpn": p["id"].upper(),
         "brand": {"@type": "Brand", "name": p["marca"]},
         "offers": {
             "@type": "Offer", "url": url, "priceCurrency": "BRL", "price": f"{preco_oferta:.2f}",
