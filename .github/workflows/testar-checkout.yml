@@ -42,20 +42,27 @@ jobs:
         if: github.event.inputs.pedido == 'true'
         env:
           SENHA: ${{ secrets.ADMIN_SENHA }}
+          MP: ${{ secrets.MP_ACCESS_TOKEN }}
         run: |
           api=$(jq -r .api checkout.json)
           modo=$(curl -sS "$api/saude" | jq -r .mp)
           # Em produção: só cria a preferência no Mercado Pago (nada é cobrado; expira em 48 h) e não simula pagamento.
           frete=$(curl -sS -X POST "$api/frete" -H 'content-type: application/json' -H 'origin: https://dlelectronic.com.br' \
-            -d '{"cep":"01310100","itens":[{"id":"dop-107bv","qtd":1}]}' | jq -r '.opcoes[0].id')
+            -d '{"cep":"01310100","itens":[{"id":"dop-107bv","qtd":1},{"id":"dtk-delta","qtd":1}]}' | jq -r '.opcoes[0].id')
           curl -sS -X POST "$api/pedido" -H 'content-type: application/json' -H 'origin: https://dlelectronic.com.br' -d @- <<JSON > "$RUNNER_TEMP/pedido.json"
-          {"forma":"pix","aceite":true,"frete":"$frete","itens":[{"id":"dop-107bv","qtd":1}],
+          {"forma":"pix","aceite":true,"frete":"$frete","itens":[{"id":"dop-107bv","qtd":1},{"id":"dtk-delta","qtd":1}],
            "comprador":{"nome":"Cliente Teste","email":"comprador.teste@example.com","doc":"52998224725","telefone":"11987654321",
              "cep":"01310100","rua":"Avenida Paulista","numero":"1000","complemento":"","bairro":"Bela Vista","cidade":"São Paulo","uf":"SP"}}
           JSON
           jq '{pedido, total, link: (.url // "" | sub("\\?.*"; "")), erro}' "$RUNNER_TEMP/pedido.json"
           id=$(jq -r .pedido "$RUNNER_TEMP/pedido.json"); t=$(jq -r .token "$RUNNER_TEMP/pedido.json")
           echo "== situação antes:"; curl -sS "$api/pedido/$id?t=$t" | jq -c '{id, status}'
+          pref=$(jq -r '.url // ""' "$RUNNER_TEMP/pedido.json" | sed -n 's/.*pref_id=\([^&]*\).*/\1/p')
+          if [ -n "$pref" ]; then
+            echo "== o que o Mercado Pago recebeu (itens e frete):"
+            curl -sS "https://api.mercadopago.com/checkout/preferences/$pref" -H "Authorization: Bearer $(printf '%s' "$MP" | tr -d '[:space:]')" \
+              | jq '{items: [.items[] | {id, title, quantity, unit_price}], shipments: (.shipments | {mode, cost})}'
+          fi
           [ "$modo" = "teste" ] || { echo "Servidor em produção: preferência criada sem pagamento; nada foi cobrado."; exit 0; }
           echo "== simulando pagamento aprovado:"
           curl -sS -u "teste:$SENHA" -X POST "$api/admin/simular" -H 'content-type: application/json' -d "{\"pedido\":\"$id\",\"status\":\"approved\"}"; echo
