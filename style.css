@@ -269,6 +269,7 @@ a.btn[href*="mercadolivre"]:hover { background: #fff159; filter: none; }
 .loja-linha { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 10px; flex-wrap: wrap; }
 .loja-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 560px) { .loja-campos { grid-template-columns: 1fr; } }
+.loja-campo[hidden] { display: none; }
 .loja-campo { display: flex; flex-direction: column; gap: 4px; font-size: .875rem; color: var(--fg2); }
 .loja-larga { grid-column: 1 / -1; }
 .loja-campo input { font: inherit; font-size: 1rem; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 8px; background: #fff; color: var(--fg); }

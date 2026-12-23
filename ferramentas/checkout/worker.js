@@ -315,6 +315,9 @@ function conferirComprador(c) {
     cep: soDigitos(c.cep), rua: t(c.rua), numero: t(c.numero, 20), complemento: t(c.complemento, 60),
     bairro: t(c.bairro, 80), cidade: t(c.cidade, 80), uf: t(c.uf, 2).toUpperCase(),
   };
+  /* Inscrição estadual (opcional, só CNPJ): "ISENTO" ou letras e números, para a nota fiscal. */
+  const ie = o.doc.length === 14 ? t(c.ie, 20).toUpperCase() : "";
+  o.ie = /ISENT/.test(ie) ? "ISENTO" : ie.replace(/[^0-9A-Z]/g, "");
   if (o.nome.length < 5 || !o.nome.includes(" ")) falha("Informe o nome completo (ou a razão social).");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(o.email)) falha("E-mail inválido.");
   if (!(o.doc.length === 11 ? cpfValido(o.doc) : cnpjValido(o.doc))) falha("CPF ou CNPJ inválido.");
@@ -490,7 +493,7 @@ async function depoisDoPagamento(p, env) {
     ...p.itens.map((i) => `• ${i.qtd}× ${i.nome} — ${brl(i.unit)}${i.prazoMudou ? " ⚠️ estoque acabou: passou para encomenda" : ""}`),
     `Frete: ${p.frete.empresa} ${p.frete.nome} ${brl(p.frete.preco)}`,
     `Total: ${brl(p.total)} (${p.forma === "pix" ? "Pix" : "cartão/boleto"})`,
-    "", `${c.nome} · ${c.doc.length === 11 ? "CPF" : "CNPJ"} ${c.doc}`, `${c.email} · ${c.telefone}`,
+    "", `${c.nome} · ${c.doc.length === 11 ? "CPF" : "CNPJ"} ${c.doc}${c.ie ? " · IE " + c.ie : ""}`, `${c.email} · ${c.telefone}`,
     `${c.rua}, ${c.numero}${c.complemento ? " – " + c.complemento : ""} – ${c.bairro}`, `${c.cidade}/${c.uf} – CEP ${c.cep}`,
   ];
   await Promise.allSettled([avisar(env, linhas.join("\n")), baixarEstoqueML(p, env), emailVenda(p, env, "venda"), emailCliente(p, env)]);
@@ -601,7 +604,7 @@ export function textoVenda(p, evento) {
   const dados = {
     evento, pedido: p.id, pagoEm: p.pagoEm || null, status: p.status, forma: p.forma, total: p.total,
     frete: { empresa: p.frete.empresa, nome: p.frete.nome, preco: p.frete.preco },
-    cliente: { nome: c.nome, doc: c.doc, email: c.email, telefone: c.telefone, cidade: c.cidade, uf: c.uf },
+    cliente: { nome: c.nome, doc: c.doc, ie: c.ie || "", email: c.email, telefone: c.telefone, cidade: c.cidade, uf: c.uf },
     itens: p.itens.map((i) => ({ id: i.id, sku: i.sku || "", marca: i.marca || "", modelo: i.modelo || "", nome: i.nome, qtd: i.qtd, unit: i.unit, tipo: tipoItem(i) })),
   };
   const resumo = [
@@ -609,7 +612,7 @@ export function textoVenda(p, evento) {
     ...p.itens.map((i) => `${i.qtd}× ${i.nome}${i.sku ? " (SKU " + i.sku + ")" : ""} — ${brl(i.unit)} (${tipoItem(i)})${i.prazoMudou ? " — ATENÇÃO: o estoque acabou antes deste pagamento; o comprador foi avisado do prazo de encomenda" : ""}`),
     `Frete: ${p.frete.empresa} ${p.frete.nome} ${brl(p.frete.preco)}`,
     `Total: ${brl(p.total)} (${p.forma === "pix" ? "Pix" : "cartão/boleto"})`,
-    `Cliente: ${c.nome} · ${c.doc.length === 11 ? "CPF" : "CNPJ"} ${c.doc} · ${c.email} · ${c.telefone}`,
+    `Cliente: ${c.nome} · ${c.doc.length === 11 ? "CPF" : "CNPJ"} ${c.doc}${c.doc.length === 14 ? " · IE " + (c.ie || "não informada") : ""} · ${c.email} · ${c.telefone}`,
     `Entrega: ${c.rua}, ${c.numero}${c.complemento ? " – " + c.complemento : ""} – ${c.bairro} – ${c.cidade}/${c.uf} – CEP ${c.cep}`,
   ];
   return resumo.join("\n") + "\n\n---JSON---\n" + JSON.stringify(dados) + "\n---FIM---\n";

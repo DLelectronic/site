@@ -125,7 +125,8 @@
     api("/pedido", {
       forma: forma(), frete: frete.id, aceite: true, itens: itensValidos(),
       comprador: {
-        nome: e.nome.value, doc: e.doc.value, telefone: e.telefone.value, email: e.email.value,
+        nome: e.nome.value, doc: e.doc.value, ie: digitos(e.doc.value).length > 11 ? e.ie.value : "",
+        telefone: e.telefone.value, email: e.email.value,
         cep: $("cep").value, rua: e.rua.value, numero: e.numero.value, complemento: e.complemento.value,
         bairro: e.bairro.value, cidade: e.cidade.value, uf: e.uf.value,
       },
@@ -149,6 +150,10 @@
     if (av === "previa") $("aviso-teste").textContent = "Pré-visualização: a compra pelo site ainda não está aberta ao público, mas os pagamentos são reais.";
     form.addEventListener("change", function (ev) { if (ev.target.name === "forma") render(); });
     $("calc-frete").onclick = cotar;
+    /* Inscrição estadual: só para quem compra no CNPJ (vai no e-mail da venda, para a nota). */
+    form.elements.doc.addEventListener("input", function () {
+      $("campo-ie").hidden = digitos(form.elements.doc.value).length <= 11;
+    });
     $("cep").addEventListener("input", function () {
       var d = digitos(this.value);
       if (d.length === 8) { endereco(); cotar(); }
