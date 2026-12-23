@@ -383,7 +383,7 @@ async function rotaPedido(b, env, url) {
 
   const pedido = {
     id, token, criado: new Date().toISOString(), modo: modoMP(env), forma, status: "aguardando",
-    itens: itens.map(({ id, nome, marca, modelo, qtd, unit, prazo }) => ({ id, nome, marca, modelo, qtd, unit, prazo })),
+    itens: itens.map(({ id, sku, nome, marca, modelo, qtd, unit, prazo }) => ({ id, sku, nome, marca, modelo, qtd, unit, prazo })),
     frete, subtotal, total, comprador: comp, preferencia: resp.id, pagamentos: {},
   };
   await env.PEDIDOS.put("pedido:" + id, JSON.stringify(pedido));

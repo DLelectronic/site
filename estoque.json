@@ -1,6 +1,6 @@
 {
  "_leia": "Gerado por ferramentas/estoque_do_app.py a partir do app Controle de vendas. Não edite à mão.",
- "em": "2026-12-22T23:07:49Z",
+ "em": "2026-12-23T00:33:37Z",
  "itens": {
   "dop-107bv": 0,
   "dop-107dv": 1,
@@ -17,6 +17,7 @@
  },
  "registrados": [
   "DL261219-A2TGE",
-  "DL261222-3PLNY"
+  "DL261222-3PLNY",
+  "DL261222-SHLQA"
  ]
 }
