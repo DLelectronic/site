@@ -19,6 +19,9 @@ on:
         description: "Também criar um pedido de teste no Mercado Pago (em produção só cria a preferência, sem cobrar)"
         type: boolean
         default: false
+      consultar:
+        description: "Pedidos para consultar no Mercado Pago, separados por espaço (ex.: DL261222-ABCDE). Mostra só situação e valores."
+        default: ""
 
 jobs:
   testar:
@@ -83,3 +86,18 @@ jobs:
         run: |
           api=$(jq -r .api checkout.json)
           curl -sS -u "teste:$SENHA" -X POST "$api/admin/teste-email"; echo
+      - name: Consultar pedidos no Mercado Pago e estoque do site
+        if: github.event.inputs.consultar != ''
+        env:
+          MP: ${{ secrets.MP_ACCESS_TOKEN }}
+          PEDIDOS: ${{ github.event.inputs.consultar }}
+        run: |
+          t=$(printf '%s' "$MP" | tr -d '[:space:]')
+          for p in $PEDIDOS; do
+            [[ "$p" =~ ^DL[0-9]{6}-[A-Z0-9]{5}$ ]] || { echo "ignorado: $p"; continue; }
+            echo "== $p no Mercado Pago:"
+            curl -sS -G "https://api.mercadopago.com/v1/payments/search" --data-urlencode "external_reference=$p" -H "Authorization: Bearer $t" \
+              | jq -c '.results[] | {pagamento: .id, status, detalhe: .status_detail, valor: .transaction_amount, estornado: .transaction_amount_refunded, estornos: (.refunds | length), aprovado: .date_approved, atualizado: .date_last_updated}'
+          done
+          api=$(jq -r .api checkout.json)
+          echo "== estoque que o site mostra agora:"; curl -sS "$api/estoque" | jq -c .
