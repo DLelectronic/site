@@ -14,3 +14,12 @@ GH_REPO = "DLelectronic/site"
 [[kv_namespaces]]
 binding = "PEDIDOS"
 id = "KV_ID"
+
+# Trava "uma vez só" dos avisos de venda/estorno (o Mercado Pago avisa o mesmo pagamento mais de uma vez).
+[[durable_objects.bindings]]
+name = "TRAVA"
+class_name = "Trava"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Trava"]

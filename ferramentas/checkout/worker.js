@@ -458,16 +458,45 @@ async function aplicarPagamento(p, pagId, pg, env, ctx) {
   } else if (!p.pago) {
     if (["pending", "in_process", "authorized"].includes(pg.status)) p.status = "pendente";
     else if (["rejected", "cancelled"].includes(pg.status)) p.status = "recusado";
-  } else if (["refunded", "charged_back"].includes(pg.status) && p.status !== "estornado") {
+  } else if (p.status !== "estornado" && (["refunded", "charged_back"].includes(pg.status) || produtosDevolvidos(pg))) {
     p.status = "estornado"; p.estornadoEm = new Date().toISOString(); estornoAgora = true;
+    p.devolvido = Number(pg.transaction_amount_refunded) || (pg.status === "refunded" ? p.total : 0);
     await retirarVendaSite(env, p).catch((e) => console.log("estoque:", e && e.message));
   }
   await env.PEDIDOS.put("pedido:" + id, JSON.stringify(p));
 
-  if (aprovadoAgora && p.pago) ctx.waitUntil(depoisDoPagamento(p, env));
-  else if (estornoAgora) ctx.waitUntil(depoisDoEstorno(p, env));
+  /* O Mercado Pago avisa o mesmo pagamento mais de uma vez quase ao mesmo tempo (payment.created e
+     payment.updated): a trava garante um só e-mail por pedido e evento. */
+  if (aprovadoAgora && p.pago) { if (await primeiraVez(env, "pago:" + id)) ctx.waitUntil(depoisDoPagamento(p, env)); }
+  else if (estornoAgora) { if (await primeiraVez(env, "estorno:" + id)) ctx.waitUntil(depoisDoEstorno(p, env)); }
   else if (aprovadoAgora) ctx.waitUntil(avisar(env, `⚠️ Pedido ${p.id}: pagamento aprovado de ${brl(pg.transaction_amount)}, menor que o total ${brl(p.total)}. Conferir antes de enviar.`));
   return p;
+}
+
+/* Estorno do valor dos produtos: com o frete em shipments, o Mercado Pago chama de "parcial" a devolução
+   que não inclui o frete (status continua approved, status_detail partially_refunded). */
+export function produtosDevolvidos(pg) {
+  const valor = Number(pg.transaction_amount) || 0;
+  return valor > 0 && (Number(pg.transaction_amount_refunded) || 0) + 0.01 >= valor;
+}
+
+/* Trava "uma vez só" por chave (Durable Object: uma instância por chave, sem corrida entre avisos simultâneos).
+   Sem a trava configurada, ou se ela falhar, deixa passar (melhor e-mail em dobro do que nenhum). */
+export class Trava {
+  constructor(state) { this.state = state; }
+  async fetch() {
+    if (await this.state.storage.get("feito")) return new Response("já", { status: 409 });
+    await this.state.storage.put("feito", Date.now());
+    return new Response("ok");
+  }
+}
+
+async function primeiraVez(env, chave) {
+  if (!env.TRAVA) return true;
+  try {
+    const r = await env.TRAVA.get(env.TRAVA.idFromName(chave)).fetch("https://trava/", { method: "POST" });
+    return r.status !== 409;
+  } catch (e) { console.log("trava:", e && e.message); return true; }
 }
 
 /* Na aprovação: confere se ainda há unidade para os itens de pronta entrega (outro comprador pode
@@ -612,6 +641,7 @@ export function textoVenda(p, evento) {
     ...p.itens.map((i) => `${i.qtd}× ${i.nome}${i.sku ? " (SKU " + i.sku + ")" : ""} — ${brl(i.unit)} (${tipoItem(i)})${i.prazoMudou ? " — ATENÇÃO: o estoque acabou antes deste pagamento; o comprador foi avisado do prazo de encomenda" : ""}`),
     `Frete: ${p.frete.empresa} ${p.frete.nome} ${brl(p.frete.preco)}`,
     `Total: ${brl(p.total)} (${p.forma === "pix" ? "Pix" : "cartão/boleto"})`,
+    ...(evento === "estorno" && p.devolvido ? [`Devolvido ao cliente: ${brl(p.devolvido)}${p.devolvido + 0.01 < p.total ? ` (faltam ${brl(p.total - p.devolvido)}, normalmente o frete; dá para devolver no Mercado Pago)` : ""}`] : []),
     `Cliente: ${c.nome} · ${c.doc.length === 11 ? "CPF" : "CNPJ"} ${c.doc}${c.doc.length === 14 ? " · IE " + (c.ie || "não informada") : ""} · ${c.email} · ${c.telefone}`,
     `Entrega: ${c.rua}, ${c.numero}${c.complemento ? " – " + c.complemento : ""} – ${c.bairro} – ${c.cidade}/${c.uf} – CEP ${c.cep}`,
   ];
