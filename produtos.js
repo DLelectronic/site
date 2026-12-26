@@ -644,7 +644,6 @@ window.DL_PRODUTOS = [
     link: "https://www.mercadolivre.com.br/topping-dx5-2-dac-usb-e-amp-de-fones-lacradopronta-entrega/up/MLBU3825472001?pdp_filters=item_id%3AMLB6664772030" },
   { id: "topping-dx3-pro-plus", sku: "1035", ncm: "85184000", nome: "TOPPING DX3 Pro+", cat: "Áudio", marca: "TOPPING",
     resumo: "DAC ES9038Q2M e amplificador de fone com Bluetooth LDAC.",
-    fotoNota: "Imagem ilustrativa.",
     aplicacao: "DAC e amplificador de fone compacto para mesa: melhora o som do computador, do notebook, do celular ou da TV em fones de ouvido e caixas ativas. Recebe áudio em alta resolução pela USB, pelas entradas óptica e coaxial e por Bluetooth LDAC, e também funciona como DAC puro ou pré-amplificador com controle de volume para caixas ativas e amplificadores. Boa porta de entrada para o áudio hi-fi, com medições de nível de referência.",
     ficha: [
       ["DAC", "ESS ES9038Q2M"],
@@ -664,7 +663,8 @@ window.DL_PRODUTOS = [
       ["Crosstalk", "−137 dB (DAC)"],
       ["Modos", "Amplificador de fone, fone + linha, DAC e pré-amplificador"]
     ],
-    preco: 1800, precoDireto: 1564, estoque: 2, img: "img/topping-dx3-pro-plus.jpg",
+    preco: 1800, precoDireto: 1564, estoque: 2, img: "img/topping-dx3-pro-plus-1.jpg",
+    imgs: ["img/topping-dx3-pro-plus-1.jpg", "img/topping-dx3-pro-plus-2.jpg", "img/topping-dx3-pro-plus-3.jpg", "img/topping-dx3-pro-plus-4.jpg"],
     link: "https://www.mercadolivre.com.br/up/MLBU5594968155?pdp_filters=item_id%3AMLB7860479566" },
   { id: "painel-siemens", sku: "1049", ncm: "85371090", nome: "Painel de Comando CLP + IHM 7\" Siemens", cat: "Painéis", marca: "Siemens",
     resumo: "Painel montado e testado: CLP S7-200 SMART 24 E / 16 S e IHM SMART 700 IE V4 na porta.",
