@@ -115,7 +115,7 @@ window.DL_PRODUTOS = [
     link: "https://www.mercadolivre.com.br/ihm-delta-dop-107bv-7-polegadas-novo-e-lacrado-com-nf/p/MLB2104500154?pdp_filters=item_id%3AMLB4705073763" },
   { id: "dop-107dv", sku: "1040", ncm: "85371090", nome: "IHM Delta DOP-107DV com Ethernet", cat: "IHM", marca: "Delta", pagina: true,
     resumo: 'Tela touch 7" TFT 800×480 com Ethernet, 2 portas seriais e USB.',
-    fotoNota: "Imagem ilustrativa da linha DOP-100: a frente é igual à da DOP-107BV; a DOP-107DV tem porta Ethernet na traseira.",
+    fotoNota: "Fotos reais do produto vendido pela DL: tela, caixa com acessórios e etiqueta do modelo.",
     aplicacao: "IHM de 7\" da linha DOP-100 com porta Ethernet integrada. Além das duas seriais (RS-232 / RS-422 / RS-485), comunica por rede com CLPs Delta (AS, DVP-SE) e de outras marcas via Modbus TCP, permite transferir o projeto e fazer manutenção pela rede e integrar a máquina a sistemas de supervisão. Indicada para máquinas e processos que precisam de comunicação em rede: estações de bombeamento, climatização, fornos industriais, linhas de transporte, bancadas de teste e retrofit de máquinas que hoje usam IHM só serial.",
     ficha: [
       ["Display", '7" TFT LCD, 65.536 cores'],
@@ -140,8 +140,8 @@ window.DL_PRODUTOS = [
       ["Software", "DOPSoft / DIA Designer (Delta)"]
     ],
     fichaNota: "Dados conforme a documentação do fabricante. Diferença para a DOP-107BV: a DV tem Ethernet; as portas seriais não têm isolação (a DOP-107EV tem).",
-    preco: 1490, precoDireto: 1255, estoque: 1, img: "img/dop-107bv.jpg",
-    imgs: ["img/dop-107bv.jpg"] },
+    preco: 1490, precoDireto: 1255, estoque: 1, img: "img/dop-107dv-1.jpg",
+    imgs: ["img/dop-107dv-1.jpg", "img/dop-107dv-2.jpg", "img/dop-107dv-3.jpg", "img/dop-107dv-4.jpg"] },
 
   { id: "dop-110ws", sku: "1050", ncm: "85371090", nome: "IHM Delta DOP-110WS 10,1\" com Ethernet", cat: "IHM", marca: "Delta", pagina: true,
     resumo: 'Tela touch 10,1" 1024×600 com Ethernet, 3 portas seriais, USB e SD.',
