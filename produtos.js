@@ -6,8 +6,8 @@
      com 0 (ou sem o campo) mostra "Sob encomenda"; o prazo (45 dias) só aparece no carrinho.
      Atualize ao vender a última unidade ou ao receber mercadoria.
    prazo: (opcional) dias de encomenda quando não há estoque; padrão 45.
-   sku: código interno da DL (planilha "SKUs e NCMs"); vai para o Mercado Pago como id do item.
-     Produto novo ganha o próximo número livre da planilha.
+   sku: código interno da DL; vai para o Mercado Pago como id do item. A base fixa é o arquivo
+     "SKUs e NCMs.docx" do iCloud do Arão: site e Mercado Livre seguem os números de lá.
    ncm: NCM do produto (8 dígitos), conferir com a documentação fiscal.
    pausado: true tira o produto do site e do checkout sem apagar o cadastro; a página antiga
      redireciona para substituto (id de outro produto). Para voltar a vender, apague pausado.
@@ -24,7 +24,7 @@ window.DL_CONFIG = {
 };
 
 window.DL_PRODUTOS = [
-  { id: "painel-delta", sku: "1055", ncm: "85371090", nome: "Painel de Comando CLP + IHM 7\" Delta", cat: "Painéis", marca: "Delta",
+  { id: "painel-delta", sku: "1034", ncm: "85371090", nome: "Painel de Comando CLP + IHM 7\" Delta", cat: "Painéis", marca: "Delta",
     resumo: "Painel montado e testado: CLP Delta DVP-SS2, IHM touch 7\" e comandos na porta.",
     soDireto: true, precoDireto: 7990,
     img: "img/painel-delta-frente.png",
@@ -426,7 +426,7 @@ window.DL_PRODUTOS = [
     nota: "A câmera é vendida sem configuração. Cabo M12 de 17 vias e fonte 24 Vcc sob consulta. O serviço de configuração da inspeção e de integração com o seu CLP é orçado sob consulta. Fale com a gente pelo WhatsApp.",
     waMsg: "Olá! Tenho interesse na Câmera Inteligente Hikrobot MV-SC3016C por R$ 6.540. Quero conferir se atende a minha aplicação." },
 
-  { id: "hikrobot-mv-cs016", sku: "1034", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS016-10UC", cat: "Visão", marca: "Hikrobot", pagina: true,
+  { id: "hikrobot-mv-cs016", sku: "1031", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS016-10UC", cat: "Visão", marca: "Hikrobot", pagina: true,
     resumo: "1,6 MP colorida, global shutter, USB 3.0. Cabos e lente não inclusos.",
     aplicacao: "Câmera de visão de máquina para inspeção em linha: presença de peças, leitura de códigos, conferência de rótulos e cores, medição e guiagem de robôs. O global shutter congela objetos em movimento rápido sem distorção, e o padrão USB3 Vision funciona com o software MVS da Hikrobot, Halcon, OpenCV e outros.",
     ficha: [
@@ -486,7 +486,7 @@ window.DL_PRODUTOS = [
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos.",
     notaTitulo: "O que acompanha", nota: "Vendida só a câmera: cabos, fonte e lente não inclusos. Se precisar, ajudamos a escolher a lente e os cabos certos para a sua aplicação. Fale com a gente pelo WhatsApp." },
 
-  { id: "hikrobot-cs016-10gc-kit", pausado: true, substituto: "hikrobot-cs016-10gc", sku: "1047", ncm: "85258919", nome: "Kit câmera Hikrobot MV-CS016-10GC com cabos e fonte", modelo: "Kit MV-CS016-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
+  { id: "hikrobot-cs016-10gc-kit", pausado: true, substituto: "hikrobot-cs016-10gc", sku: "1046", ncm: "85258919", nome: "Kit câmera Hikrobot MV-CS016-10GC com cabos e fonte", modelo: "Kit MV-CS016-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
     resumo: "Câmera 1,6 MP GigE + cabo 6 pinos 3 m + cabo de rede 3 m + fonte 12 V.",
     aplicacao: "Câmera GigE de 1,6 MP com global shutter para inspeção em linha: presença de peças, leitura de códigos, conferência de rótulos e cores. Cabo de rede de até 100 m e alimentação por PoE, o que facilita a instalação longe do PC. Kit pronto para ligar: é só escolher a lente.",
     ficha: [
@@ -542,7 +542,7 @@ window.DL_PRODUTOS = [
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos.",
     notaTitulo: "O que acompanha", nota: "Vendida só a câmera: cabos, fonte e lente não inclusos. Se precisar, ajudamos a escolher a lente e os cabos certos para a sua aplicação. Fale com a gente pelo WhatsApp." },
 
-  { id: "hikrobot-cs050-10gc-kit", pausado: true, substituto: "hikrobot-cs050-10gc", sku: "1048", ncm: "85258919", nome: "Kit câmera Hikrobot MV-CS050-10GC com cabos, fonte e 2 lentes", modelo: "Kit MV-CS050-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
+  { id: "hikrobot-cs050-10gc-kit", pausado: true, substituto: "hikrobot-cs050-10gc", sku: "1047", ncm: "85258919", nome: "Kit câmera Hikrobot MV-CS050-10GC com cabos, fonte e 2 lentes", modelo: "Kit MV-CS050-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
     resumo: "Câmera 5 MP GigE + cabos 3 m + fonte 12 V + lentes 16 mm e 25 mm.",
     aplicacao: "Câmera GigE de 5 MP com sensor 2/3\" e global shutter para inspeção de detalhes pequenos: medição, defeitos de superfície, leitura de códigos pequenos e conferência de montagem. Cabo de rede de até 100 m e alimentação por PoE. Kit completo, com duas lentes de 10 MP para ajustar o campo de visão.",
     ficha: [
