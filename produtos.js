@@ -199,7 +199,7 @@ window.DL_PRODUTOS = [
     resumo: 'Painel SIMATIC 4,3" com 4 teclas e PROFINET.',
     soDireto: true, precoDireto: 1641, estoque: 0,
     img: "img/ktp400-basic.jpg",
-    fotoNota: "Imagem ilustrativa: a foto real do produto entra em breve.",
+    fotoNota: "Foto oficial da Siemens.",
     aplicacao: "Painel de operação básico de 4,3\" da Siemens, para máquinas compactas com CLP S7-1200 ou S7-1500 via PROFINET: partida e parada, ajuste de receitas e parâmetros, contadores e alarmes. Combina touch com 4 teclas de função programáveis, úteis quando o operador usa luva. É configurado no TIA Portal junto com o programa do CLP.",
     ficha: [
       ["Código", "6AV2123-2DB03-0AX0 (KTP400 Basic PN, 2ª geração)"],
@@ -305,7 +305,7 @@ window.DL_PRODUTOS = [
     resumo: "14 entradas, 10 saídas a transistor, 2 analógicas e PROFINET.",
     soDireto: true, precoDireto: 2534, estoque: 0,
     img: "img/s7-1200-1214c.jpg",
-    fotoNota: "Imagem ilustrativa: a foto real do produto entra em breve.",
+    fotoNota: "Foto oficial da Siemens.",
     aplicacao: "A CPU mais usada da linha S7-1200 da Siemens: atende de máquinas simples a linhas de produção, com PROFINET para IHMs, inversores e outros CLPs, contadores rápidos para encoders e saídas de pulso para posicionar até 4 eixos com servo ou motor de passo. Versão DC/DC/DC: alimentação 24 V CC e saídas a transistor, ideais para comandos rápidos. Aceita até 8 módulos de expansão (como o SM 1231 de entradas analógicas), 1 signal board e 3 módulos de comunicação. Programada no TIA Portal.",
     ficha: [
       ["Código", "6ES7214-1AG40-0XB0 (CPU 1214C DC/DC/DC)"],
@@ -332,7 +332,7 @@ window.DL_PRODUTOS = [
     resumo: "Expansão S7-1200: 4 entradas de tensão ou 4–20 mA, 13 bits.",
     soDireto: true, precoDireto: 1721, estoque: 0,
     img: "img/sm1231-ai4.jpg",
-    fotoNota: "Imagem ilustrativa: a foto real do produto entra em breve.",
+    fotoNota: "Foto oficial da Siemens.",
     aplicacao: "Módulo de expansão da linha S7-1200 para ler sinais analógicos de transmissores de pressão, nível, vazão, temperatura e células de carga com condicionador. Cada uma das 4 entradas é configurada no TIA Portal como tensão (±10 V, ±5 V, ±2,5 V) ou corrente (0–20 mA ou 4–20 mA). Encaixa na lateral das CPUs 1212C, 1214C, 1215C e 1217C.",
     ficha: [
       ["Código", "6ES7231-4HD32-0XB0"],
