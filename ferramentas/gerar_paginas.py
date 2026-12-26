@@ -41,7 +41,7 @@ def prazo(p):
 
 
 def texto_dispo(p):
-    return f"Sob encomenda · prazo de {prazo(p)} dias" if prazo(p) else "Pronta entrega · envio imediato"
+    return "Sob encomenda" if prazo(p) else "Pronta entrega · envio imediato"
 
 
 def preco_cartao(p):

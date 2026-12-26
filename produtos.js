@@ -3,7 +3,7 @@
    aplicacao: texto de aplicação · ficha: tabela técnica [rótulo, valor] (dados do fabricante)
    link: URL do anúncio no Mercado Livre (se vazio, vai para a loja).
    estoque: unidades em estoque. Com estoque > 0 o site mostra "Pronta entrega · envio imediato";
-     com 0 (ou sem o campo) mostra "Sob encomenda · prazo de 45 dias".
+     com 0 (ou sem o campo) mostra "Sob encomenda"; o prazo (45 dias) só aparece no carrinho.
      Atualize ao vender a última unidade ou ao receber mercadoria.
    prazo: (opcional) dias de encomenda quando não há estoque; padrão 45.
    sku: código interno da DL (planilha "SKUs e NCMs"); vai para o Mercado Pago como id do item.

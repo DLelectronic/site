@@ -58,14 +58,14 @@
   }
 
   /* ---------- disponibilidade e compra ----------
-     estoque > 0: pronta entrega (envio imediato); sem estoque: sob encomenda (prazo de 45 dias).
+     estoque > 0: pronta entrega (envio imediato); sem estoque: "Sob encomenda" (o prazo só aparece no carrinho, antes do pagamento).
      Painéis (cat "Painéis") são serviço: orçamento pelo WhatsApp, sem botão Comprar. */
   var PRAZO_ENCOMENDA = 45;
   function servico(p) { return p.cat === "Painéis"; }
   function prazoDe(p, qtd) { return (p.estoque || 0) >= (qtd || 1) ? 0 : (p.prazo || PRAZO_ENCOMENDA); }
   function textoDispo(p) {
     var pz = prazoDe(p);
-    return pz ? "Sob encomenda · prazo de " + pz + " dias" : "Pronta entrega · envio imediato";
+    return pz ? "Sob encomenda" : "Pronta entrega · envio imediato";
   }
   function dispo(p, tag) {
     var d = el(tag || "p", tag === "li" ? "js-dispo" : "dispo js-dispo " + (prazoDe(p) ? "dispo-enc" : "dispo-ok"), textoDispo(p));
