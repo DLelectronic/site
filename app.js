@@ -298,7 +298,7 @@
     wrap.appendChild(tec);
     if (p.nota) {
       var nt = el("div", "det-nota");
-      nt.append(el("h2", "det-h", "Programação"), el("p", null, p.nota));
+      nt.append(el("h2", "det-h", p.notaTitulo || "Programação"), el("p", null, p.nota));
       wrap.appendChild(nt);
     }
     det.appendChild(wrap);

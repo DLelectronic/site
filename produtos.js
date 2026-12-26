@@ -11,6 +11,7 @@
    ncm: NCM do produto (8 dígitos), conferir com a documentação fiscal.
    pausado: true tira o produto do site e do checkout sem apagar o cadastro; a página antiga
      redireciona para substituto (id de outro produto). Para voltar a vender, apague pausado.
+   nota: aviso no fim da página (título padrão "Programação"; notaTitulo troca o título).
    Painéis (cat "Painéis") são serviço: orçamento pelo WhatsApp, sem botão Comprar. */
 window.DL_CONFIG = {
   whatsapp: "5514998714561",
@@ -387,7 +388,7 @@ window.DL_PRODUTOS = [
 
   { id: "hikrobot-sc3016c", sku: "1044", ncm: "85258919", nome: "Câmera Inteligente Hikrobot MV-SC3016C-06M-WBN — Sensor de Visão 1,6 MP Colorido", cat: "Visão", marca: "Hikrobot",
     resumo: "Câmera com software embarcado: inspeciona, decide OK/NG e avisa o CLP. Sem PC.",
-    soDireto: true, precoDireto: 7420, estoque: 0,
+    soDireto: true, precoDireto: 6540, estoque: 0,
     img: "img/hikrobot-sc3016c.jpg",
     fotoNota: "Imagem do fabricante. Medidas em mm; fixação traseira por 4 furos M4.",
     software: { marca: "HIKROBOT", fab: "Hikrobot", nome: "SCMVS", tag: "gratuito",
@@ -423,10 +424,10 @@ window.DL_PRODUTOS = [
     ],
     fichaNota: "Dados conforme a documentação do fabricante. Também disponível com lente de 12 mm ou 15 mm para inspeções de perto, sob consulta.",
     nota: "A câmera é vendida sem configuração. Cabo M12 de 17 vias e fonte 24 Vcc sob consulta. O serviço de configuração da inspeção e de integração com o seu CLP é orçado sob consulta. Fale com a gente pelo WhatsApp.",
-    waMsg: "Olá! Tenho interesse na Câmera Inteligente Hikrobot MV-SC3016C por R$ 7.420. Quero conferir se atende a minha aplicação." },
+    waMsg: "Olá! Tenho interesse na Câmera Inteligente Hikrobot MV-SC3016C por R$ 6.540. Quero conferir se atende a minha aplicação." },
 
   { id: "hikrobot-mv-cs016", sku: "1031", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS016-10UC", cat: "Visão", marca: "Hikrobot", pagina: true,
-    resumo: "1,6 MP colorida, global shutter, USB 3.0.",
+    resumo: "1,6 MP colorida, global shutter, USB 3.0. Cabos e lente não inclusos.",
     aplicacao: "Câmera de visão de máquina para inspeção em linha: presença de peças, leitura de códigos, conferência de rótulos e cores, medição e guiagem de robôs. O global shutter congela objetos em movimento rápido sem distorção, e o padrão USB3 Vision funciona com o software MVS da Hikrobot, Halcon, OpenCV e outros.",
     ficha: [
       ["Sensor", "Sony IMX273 CMOS, global shutter, colorido"],
@@ -452,11 +453,12 @@ window.DL_PRODUTOS = [
       ["Sistemas", "Windows, Linux e macOS"],
       ["Certificações", "CE, FCC, RoHS, KC"]
     ],
-    preco: 1295, precoDireto: 1990, estoque: 0, img: "img/hikrobot-mv-cs016.jpg",
-    link: "https://www.mercadolivre.com.br/camera-industrial-hikrobot-mvcs01610uc-usb-30-16mp/up/MLBU4473594818?pdp_filters=item_id%3AMLB7267176056" },
+    preco: 1295, precoDireto: 1740, estoque: 0, img: "img/hikrobot-mv-cs016.jpg",
+    link: "https://www.mercadolivre.com.br/camera-industrial-hikrobot-mvcs01610uc-usb-30-16mp/up/MLBU4473594818?pdp_filters=item_id%3AMLB7267176056",
+    notaTitulo: "O que acompanha", nota: "Vendida só a câmera: cabos, fonte e lente não inclusos. Se precisar, ajudamos a escolher a lente e os cabos certos para a sua aplicação. Fale com a gente pelo WhatsApp." },
 
   { id: "hikrobot-cs016-10gc", sku: "1041", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS016-10GC", modelo: "MV-CS016-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
-    resumo: "1,6 MP colorida, global shutter, GigE com PoE. Só a câmera.",
+    resumo: "1,6 MP colorida, global shutter, GigE com PoE. Cabos e lente não inclusos.",
     aplicacao: "Câmera GigE de 1,6 MP com global shutter para inspeção em linha: presença de peças, leitura de códigos, conferência de rótulos e cores. Cabo de rede de até 100 m e alimentação por PoE, o que facilita a instalação longe do PC.",
     ficha: [
       ["Sensor", "Sony IMX296 CMOS, global shutter, colorido"],
@@ -479,9 +481,10 @@ window.DL_PRODUTOS = [
       ["Protocolos", "GigE Vision, GenICam"],
       ["Software", "Hikrobot MVS (gratuito), Halcon, OpenCV e outros"]
     ],
-    precoDireto: 1840, estoque: 0,
+    precoDireto: 1610, estoque: 0,
     img: "img/hikrobot-cs-gige.jpg",
-    fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
+    fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos.",
+    notaTitulo: "O que acompanha", nota: "Vendida só a câmera: cabos, fonte e lente não inclusos. Se precisar, ajudamos a escolher a lente e os cabos certos para a sua aplicação. Fale com a gente pelo WhatsApp." },
 
   { id: "hikrobot-cs016-10gc-kit", pausado: true, substituto: "hikrobot-cs016-10gc", sku: "1047", ncm: "85258919", nome: "Kit câmera Hikrobot MV-CS016-10GC com cabos e fonte", modelo: "Kit MV-CS016-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
     resumo: "Câmera 1,6 MP GigE + cabo 6 pinos 3 m + cabo de rede 3 m + fonte 12 V.",
@@ -513,7 +516,7 @@ window.DL_PRODUTOS = [
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
 
   { id: "hikrobot-cs050-10gc", sku: "1039", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS050-10GC", modelo: "MV-CS050-10GC", cat: "Visão", marca: "Hikrobot", pagina: true,
-    resumo: "5 MP colorida, sensor 2/3\", global shutter, GigE com PoE. Só a câmera.",
+    resumo: "5 MP colorida, sensor 2/3\", global shutter, GigE com PoE. Cabos e lente não inclusos.",
     aplicacao: "Câmera GigE de 5 MP com sensor 2/3\" e global shutter para inspeção de detalhes pequenos: medição, defeitos de superfície, leitura de códigos pequenos e conferência de montagem. Cabo de rede de até 100 m e alimentação por PoE.",
     ficha: [
       ["Sensor", "Sony IMX264 CMOS, global shutter, colorido"],
@@ -533,10 +536,11 @@ window.DL_PRODUTOS = [
       ["Protocolos", "GigE Vision, GenICam"],
       ["Software", "Hikrobot MVS (gratuito), Halcon, OpenCV e outros"]
     ],
-    precoDireto: 3140, estoque: 0,
+    precoDireto: 2760, estoque: 0,
     preco: 2510, link: "https://produto.mercadolivre.com.br/MLB-5642604867",
     img: "img/hikrobot-cs-gige.jpg",
-    fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
+    fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos.",
+    notaTitulo: "O que acompanha", nota: "Vendida só a câmera: cabos, fonte e lente não inclusos. Se precisar, ajudamos a escolher a lente e os cabos certos para a sua aplicação. Fale com a gente pelo WhatsApp." },
 
   { id: "hikrobot-cs050-10gc-kit", pausado: true, substituto: "hikrobot-cs050-10gc", sku: "1048", ncm: "85258919", nome: "Kit câmera Hikrobot MV-CS050-10GC com cabos, fonte e 2 lentes", modelo: "Kit MV-CS050-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
     resumo: "Câmera 5 MP GigE + cabos 3 m + fonte 12 V + lentes 16 mm e 25 mm.",
@@ -566,7 +570,7 @@ window.DL_PRODUTOS = [
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
 
   { id: "hikrobot-cs020-10gc", sku: "1045", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS020-10GC", modelo: "MV-CS020-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
-    resumo: "2 MP colorida, global shutter, 60 fps, GigE com PoE.",
+    resumo: "2 MP colorida, global shutter, 60 fps, GigE com PoE. Cabos e lente não inclusos.",
     aplicacao: "Câmera GigE de 2 MP com global shutter e pixel grande (4,5 µm), muito usada em linhas rápidas: boa sensibilidade com pouca luz e 60 quadros por segundo para inspecionar peças em movimento sem borrão.",
     ficha: [
       ["Sensor", "Sony IMX430 CMOS, global shutter, colorido"],
@@ -585,12 +589,13 @@ window.DL_PRODUTOS = [
       ["Protocolos", "GigE Vision, GenICam"],
       ["Software", "Hikrobot MVS (gratuito), Halcon, OpenCV e outros"]
     ],
-    precoDireto: 2990, estoque: 0,
+    precoDireto: 2620, estoque: 0,
     img: "img/hikrobot-cs-gige.jpg",
-    fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
+    fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos.",
+    notaTitulo: "O que acompanha", nota: "Vendida só a câmera: cabos, fonte e lente não inclusos. Se precisar, ajudamos a escolher a lente e os cabos certos para a sua aplicação. Fale com a gente pelo WhatsApp." },
 
   { id: "hikrobot-cs060-10gc", sku: "1046", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS060-10GC", modelo: "MV-CS060-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
-    resumo: "6 MP colorida, sensor Sony IMX178, GigE com PoE.",
+    resumo: "6 MP colorida, sensor Sony IMX178, GigE com PoE. Cabos e lente não inclusos.",
     aplicacao: "Câmera GigE de 6 MP com ótimo custo por resolução, indicada para inspeção de peças paradas ou lentas: conferência de montagem, leitura de etiquetas e medição em área grande, com um só equipamento.",
     ficha: [
       ["Sensor", "Sony IMX178 CMOS, rolling shutter, colorido"],
@@ -610,9 +615,10 @@ window.DL_PRODUTOS = [
       ["Protocolos", "GigE Vision, GenICam"],
       ["Software", "Hikrobot MVS (gratuito), Halcon, OpenCV e outros"]
     ],
-    precoDireto: 1820, estoque: 0,
+    precoDireto: 1590, estoque: 0,
     img: "img/hikrobot-cs-gige.jpg",
-    fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
+    fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos.",
+    notaTitulo: "O que acompanha", nota: "Vendida só a câmera: cabos, fonte e lente não inclusos. Se precisar, ajudamos a escolher a lente e os cabos certos para a sua aplicação. Fale com a gente pelo WhatsApp." },
 
   { id: "topping-dx5-ii", sku: "1030", ncm: "85184000", nome: "TOPPING DX5 II", cat: "Áudio", marca: "TOPPING", pagina: true,
     resumo: "DAC e amplificador de fone com dois ES9039Q2M.",

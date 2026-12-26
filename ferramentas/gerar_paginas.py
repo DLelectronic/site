@@ -105,7 +105,7 @@ def pagina(p):
         ds = f'<a class="btn btn-ghost btn-ds" href="/{e(p["datasheet"])}" target="_blank" rel="noopener" download>Baixar datasheet (PDF)</a>' if p.get("datasheet") else ""
         tec += (f'<section class="det-bloco"><h2 class="det-h">Ficha técnica</h2><div class="ficha-wrap"><table class="ficha"><tbody>{linhas}</tbody></table></div>'
                 f'<p class="note">{e(p.get("fichaNota") or "Dados conforme a documentação do fabricante. Confirme o código do modelo antes de comprar.")}</p>{ds}</section>')
-    nota = f'<div class="det-nota"><h2 class="det-h">Programação</h2><p>{e(p["nota"])}</p></div>' if p.get("nota") else ""
+    nota = f'<div class="det-nota"><h2 class="det-h">{e(p.get("notaTitulo") or "Programação")}</h2><p>{e(p["nota"])}</p></div>' if p.get("nota") else ""
 
     return f'''<!doctype html>
 <html lang="pt-BR">
