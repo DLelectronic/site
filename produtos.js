@@ -146,7 +146,7 @@ window.DL_PRODUTOS = [
   { id: "dop-110ws", sku: "1050", ncm: "85371090", nome: "IHM Delta DOP-110WS 10,1\" com Ethernet", cat: "IHM", marca: "Delta", pagina: true,
     resumo: 'Tela touch 10,1" 1024×600 com Ethernet, 3 portas seriais, USB e SD.',
     soDireto: true, precoDireto: 2434, estoque: 0,
-    img: "img/dop-110ws.jpg",
+    img: "img/dop-110ws-foto.jpg",
     fotoNota: "Foto oficial da Delta da linha DOP-100 widescreen: a frente é igual nos modelos de 7\" a 12\".",
     aplicacao: "IHM widescreen de 10,1\" da linha DOP-100 da Delta, para máquinas e processos que precisam de uma tela maior: mais informações por tela, gráficos de tendência, receitas e alarmes visíveis à distância. Tem Ethernet integrada (Modbus TCP, FTP, e-mail e acesso remoto por VNC) e três portas seriais para falar ao mesmo tempo com CLPs, inversores e controladores Delta e de outras marcas. Indicada para injetoras, sopradoras, linhas de envase, estações de tratamento de água, climatização, fornos e retrofit de máquinas.",
     ficha: [
@@ -198,7 +198,7 @@ window.DL_PRODUTOS = [
   { id: "ktp400-basic", sku: "1054", ncm: "85371090", nome: "IHM Siemens KTP400 Basic", cat: "IHM", marca: "Siemens", pagina: true,
     resumo: 'Painel SIMATIC 4,3" com 4 teclas e PROFINET.',
     soDireto: true, precoDireto: 1641, estoque: 0,
-    img: "img/ktp400-basic.jpg",
+    img: "img/ktp400-basic-foto.jpg",
     fotoNota: "Foto oficial da Siemens.",
     aplicacao: "Painel de operação básico de 4,3\" da Siemens, para máquinas compactas com CLP S7-1200 ou S7-1500 via PROFINET: partida e parada, ajuste de receitas e parâmetros, contadores e alarmes. Combina touch com 4 teclas de função programáveis, úteis quando o operador usa luva. É configurado no TIA Portal junto com o programa do CLP.",
     ficha: [
@@ -304,7 +304,7 @@ window.DL_PRODUTOS = [
   { id: "s7-1200-1214c", sku: "1051", ncm: "85371020", nome: "CLP Siemens S7-1200 CPU 1214C DC/DC/DC", cat: "CLP", marca: "Siemens", pagina: true,
     resumo: "14 entradas, 10 saídas a transistor, 2 analógicas e PROFINET.",
     soDireto: true, precoDireto: 2534, estoque: 0,
-    img: "img/s7-1200-1214c.jpg",
+    img: "img/s7-1200-1214c-foto.jpg",
     fotoNota: "Foto oficial da Siemens.",
     aplicacao: "A CPU mais usada da linha S7-1200 da Siemens: atende de máquinas simples a linhas de produção, com PROFINET para IHMs, inversores e outros CLPs, contadores rápidos para encoders e saídas de pulso para posicionar até 4 eixos com servo ou motor de passo. Versão DC/DC/DC: alimentação 24 V CC e saídas a transistor, ideais para comandos rápidos. Aceita até 8 módulos de expansão (como o SM 1231 de entradas analógicas), 1 signal board e 3 módulos de comunicação. Programada no TIA Portal.",
     ficha: [
@@ -331,7 +331,7 @@ window.DL_PRODUTOS = [
   { id: "sm1231-ai4", sku: "1053", ncm: "85389010", nome: "Módulo Siemens SM 1231 AI 4 — 4 entradas analógicas", cat: "CLP", marca: "Siemens", pagina: true,
     resumo: "Expansão S7-1200: 4 entradas de tensão ou 4–20 mA, 13 bits.",
     soDireto: true, precoDireto: 1721, estoque: 0,
-    img: "img/sm1231-ai4.jpg",
+    img: "img/sm1231-ai4-foto.jpg",
     fotoNota: "Foto oficial da Siemens.",
     aplicacao: "Módulo de expansão da linha S7-1200 para ler sinais analógicos de transmissores de pressão, nível, vazão, temperatura e células de carga com condicionador. Cada uma das 4 entradas é configurada no TIA Portal como tensão (±10 V, ±5 V, ±2,5 V) ou corrente (0–20 mA ou 4–20 mA). Encaixa na lateral das CPUs 1212C, 1214C, 1215C e 1217C.",
     ficha: [
@@ -350,7 +350,7 @@ window.DL_PRODUTOS = [
   { id: "tm3di16", sku: "1052", ncm: "85389010", nome: "Módulo Schneider Modicon TM3DI16 — 16 entradas digitais", cat: "CLP", marca: "Schneider", pagina: true,
     resumo: "Expansão Modicon M221/M241/M251: 16 entradas 24 V CC.",
     soDireto: true, precoDireto: 767, estoque: 0,
-    img: "img/tm3di16.jpg",
+    img: "img/tm3di16-foto.jpg",
     fotoNota: "Foto oficial da Schneider Electric.",
     aplicacao: "Módulo de expansão da linha Modicon TM3 da Schneider Electric para aumentar o número de entradas digitais dos CLPs Modicon M221, M241, M251 e M262. Recebe 16 sinais de 24 V CC de botões, sensores indutivos e fotoelétricos (PNP ou NPN) e fins de curso. Bornes de parafuso removíveis facilitam a troca sem refazer a fiação. Configurado no EcoStruxure Machine Expert.",
     ficha: [
