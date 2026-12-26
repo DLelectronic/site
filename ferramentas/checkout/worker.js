@@ -190,6 +190,7 @@ export function lerProdutos(js) {
   const out = {};
   pos.forEach(([i, id], k) => {
     const b = texto.slice(i, k + 1 < pos.length ? pos[k + 1][0] : texto.length);
+    if (/(?<![A-Za-z])pausado:\s*true/.test(b)) return; /* fora de venda */
     const num = (campo) => { const x = b.match(new RegExp("(?<![A-Za-z])" + campo + ":\\s*([\\d.]+)")); return x ? Number(x[1]) : null; };
     const str = (campo) => { const x = b.match(new RegExp("(?<![A-Za-z])" + campo + ':\\s*"((?:[^"\\\\]|\\\\.)*)"')); return x ? x[1].replace(/\\(.)/g, "$1") : null; };
     out[id] = {

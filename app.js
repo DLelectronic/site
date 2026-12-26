@@ -1,6 +1,6 @@
 (function () {
   var cfg = window.DL_CONFIG || {};
-  var itens = window.DL_PRODUTOS || [];
+  var itens = (window.DL_PRODUTOS || []).filter(function (p) { return !p.pausado; });
   var brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
   var grid = document.getElementById("grid");
   var home = document.querySelectorAll("[data-home]");

@@ -9,6 +9,8 @@
    sku: código interno da DL (planilha "SKUs e NCMs"); vai para o Mercado Pago como id do item.
      Produto novo ganha o próximo número livre da planilha.
    ncm: NCM do produto (8 dígitos), conferir com a documentação fiscal.
+   pausado: true tira o produto do site e do checkout sem apagar o cadastro; a página antiga
+     redireciona para substituto (id de outro produto). Para voltar a vender, apague pausado.
    Painéis (cat "Painéis") são serviço: orçamento pelo WhatsApp, sem botão Comprar. */
 window.DL_CONFIG = {
   whatsapp: "5514998714561",
@@ -450,7 +452,7 @@ window.DL_PRODUTOS = [
       ["Sistemas", "Windows, Linux e macOS"],
       ["Certificações", "CE, FCC, RoHS, KC"]
     ],
-    preco: 1295, precoDireto: 2190, estoque: 0, img: "img/hikrobot-mv-cs016.jpg",
+    preco: 1295, precoDireto: 1990, estoque: 0, img: "img/hikrobot-mv-cs016.jpg",
     link: "https://www.mercadolivre.com.br/camera-industrial-hikrobot-mvcs01610uc-usb-30-16mp/up/MLBU4473594818?pdp_filters=item_id%3AMLB7267176056" },
 
   { id: "hikrobot-cs016-10gc", sku: "1041", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS016-10GC", modelo: "MV-CS016-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
@@ -481,7 +483,7 @@ window.DL_PRODUTOS = [
     img: "img/hikrobot-cs-gige.jpg",
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
 
-  { id: "hikrobot-cs016-10gc-kit", sku: "1047", ncm: "85258919", nome: "Kit câmera Hikrobot MV-CS016-10GC com cabos e fonte", modelo: "Kit MV-CS016-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
+  { id: "hikrobot-cs016-10gc-kit", pausado: true, substituto: "hikrobot-cs016-10gc", sku: "1047", ncm: "85258919", nome: "Kit câmera Hikrobot MV-CS016-10GC com cabos e fonte", modelo: "Kit MV-CS016-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
     resumo: "Câmera 1,6 MP GigE + cabo 6 pinos 3 m + cabo de rede 3 m + fonte 12 V.",
     aplicacao: "Câmera GigE de 1,6 MP com global shutter para inspeção em linha: presença de peças, leitura de códigos, conferência de rótulos e cores. Cabo de rede de até 100 m e alimentação por PoE, o que facilita a instalação longe do PC. Kit pronto para ligar: é só escolher a lente.",
     ficha: [
@@ -536,7 +538,7 @@ window.DL_PRODUTOS = [
     img: "img/hikrobot-cs-gige.jpg",
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
 
-  { id: "hikrobot-cs050-10gc-kit", sku: "1048", ncm: "85258919", nome: "Kit câmera Hikrobot MV-CS050-10GC com cabos, fonte e 2 lentes", modelo: "Kit MV-CS050-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
+  { id: "hikrobot-cs050-10gc-kit", pausado: true, substituto: "hikrobot-cs050-10gc", sku: "1048", ncm: "85258919", nome: "Kit câmera Hikrobot MV-CS050-10GC com cabos, fonte e 2 lentes", modelo: "Kit MV-CS050-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
     resumo: "Câmera 5 MP GigE + cabos 3 m + fonte 12 V + lentes 16 mm e 25 mm.",
     aplicacao: "Câmera GigE de 5 MP com sensor 2/3\" e global shutter para inspeção de detalhes pequenos: medição, defeitos de superfície, leitura de códigos pequenos e conferência de montagem. Cabo de rede de até 100 m e alimentação por PoE. Kit completo, com duas lentes de 10 MP para ajustar o campo de visão.",
     ficha: [

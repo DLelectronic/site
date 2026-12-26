@@ -3,7 +3,7 @@
 (function () {
   var L = window.DLLoja, cfgSite = window.DL_CONFIG || {};
   var produtos = {};
-  (window.DL_PRODUTOS || []).forEach(function (p) { produtos[p.id] = p; });
+  (window.DL_PRODUTOS || []).forEach(function (p) { if (!p.pausado) produtos[p.id] = p; });
   var brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
   var $ = function (id) { return document.getElementById(id); };
   var form = $("checkout"), lista = $("itens"), erroEl = $("erro");

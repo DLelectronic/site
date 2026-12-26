@@ -193,11 +193,25 @@ if os.path.exists(os.path.join(RAIZ, "politicas", "index.html")):
     urls.append((SITE + "/politicas/", hoje))
 if os.path.exists(os.path.join(RAIZ, "cancelar", "index.html")):
     urls.append((SITE + "/cancelar/", hoje))
+def redireciona(p):
+    alvo = f"/produto/{p['substituto']}/" if p.get("substituto") else "/"
+    return f'''<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>{e(p["nome"])} | DL Electronic</title>
+<meta name="robots" content="noindex"><link rel="canonical" href="{SITE}{alvo}">
+<meta http-equiv="refresh" content="0; url={alvo}"></head>
+<body><p>Este produto não está à venda no momento. <a href="{alvo}">Veja a alternativa</a>.</p></body></html>
+'''
+
+
 for p in itens:
     if not p.get("pagina"):
         continue
     d = os.path.join(RAIZ, "produto", p["id"])
     os.makedirs(d, exist_ok=True)
+    if p.get("pausado"):  # fora de venda: a página antiga leva ao substituto e sai do sitemap
+        open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(redireciona(p))
+        print("pausado:", f"/produto/{p['id']}/ ->", p.get("substituto") or "/")
+        continue
     open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(pagina(p))
     urls.append((f"{SITE}/produto/{p['id']}/", hoje))
     print("página:", f"/produto/{p['id']}/")
