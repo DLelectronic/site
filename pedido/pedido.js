@@ -20,7 +20,7 @@
     var ul = $("itens"); ul.replaceChildren();
     d.itens.forEach(function (i) {
       var li = document.createElement("li");
-      li.textContent = i.qtd + "× " + i.nome + (i.prazo ? " · sob encomenda, prazo médio de " + i.prazo + " dias para envio" : "");
+      li.textContent = i.qtd + "× " + i.nome + (i.prazo ? " · sob encomenda, prazo de " + i.prazo + " dias para envio" : "");
       ul.appendChild(li);
     });
     $("entrega").textContent = "Entrega: " + [d.frete.empresa, d.frete.nome].join(" ").trim() + (d.frete.prazo ? ", até " + d.frete.prazo + " dias úteis após a postagem" : "");

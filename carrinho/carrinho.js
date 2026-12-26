@@ -47,7 +47,7 @@
       var li = el("li", "loja-item");
       var img = el("img"); img.src = "/" + p.img; img.alt = ""; img.width = 64; img.height = 64;
       var info = el("div", "loja-item-info");
-      info.append(el("b", null, p.nome), el("small", null, brl.format(unit(p, f)) + " cada" + (pz ? (p.estoque > 0 ? " · " + p.estoque + " em estoque, o restante sob encomenda (prazo médio de " + pz + " dias)" : " · sob encomenda, prazo médio de " + pz + " dias para envio") : " · pronta entrega")));
+      info.append(el("b", null, p.nome), el("small", null, brl.format(unit(p, f)) + " cada" + (pz ? (p.estoque > 0 ? " · " + p.estoque + " em estoque, o restante sob encomenda (prazo de " + pz + " dias)" : " · sob encomenda, prazo de " + pz + " dias para envio") : " · pronta entrega")));
       var qtd = el("div", "loja-qtd");
       var menos = el("button", "btn btn-ghost btn-sm", "−"); menos.type = "button"; menos.setAttribute("aria-label", "Diminuir");
       var mais = el("button", "btn btn-ghost btn-sm", "+"); mais.type = "button"; mais.setAttribute("aria-label", "Aumentar");
@@ -63,7 +63,7 @@
     $("tot-cartao").textContent = brl.format(subCartao);
     $("parc-txt").textContent = "Em até " + (ck.parcelas || 12) + "x pelo Mercado Pago (juros conforme o parcelamento).";
     $("prazo-txt").textContent = encomenda
-      ? "Itens sob encomenda: prazo médio de " + encomenda + " dias para o envio após a aprovação do pagamento, mais o prazo da transportadora."
+      ? "Itens sob encomenda: prazo de " + encomenda + " dias para o envio após a aprovação do pagamento, mais o prazo da transportadora."
       : "Postagem em até " + (ck.postagemDias || 2) + " dias úteis após a aprovação do pagamento, mais o prazo da transportadora.";
     $("r-sub").textContent = brl.format(sub);
     $("r-frete").textContent = frete ? brl.format(frete.preco) : "calcule pelo CEP";

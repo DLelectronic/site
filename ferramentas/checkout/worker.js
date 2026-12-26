@@ -664,7 +664,7 @@ export function textoCliente(p, env) {
     ...p.itens.map((i) => `${i.qtd}× ${i.nome} — ${brl(i.unit)}`),
     `Frete: ${p.frete.empresa} ${p.frete.nome} — ${brl(p.frete.preco)}`,
     `Total pago: ${brl(p.total)} (${p.forma === "pix" ? "Pix" : "cartão/boleto"})`, "",
-    encomenda ? `Prazo: item sob encomenda, prazo médio de ${encomenda} dias para o envio, mais o prazo da transportadora (${p.frete.prazo || "?"} dias úteis).`
+    encomenda ? `Prazo: item sob encomenda, prazo de ${encomenda} dias para o envio, mais o prazo da transportadora (${p.frete.prazo || "?"} dias úteis).`
       : `Prazo: postagem em até 2 dias úteis, mais o prazo da transportadora (${p.frete.prazo || "?"} dias úteis).`,
     ...(p.prazoMudou ? ["",
       `Aviso importante: a última unidade em estoque de ${p.itens.filter((i) => i.prazoMudou).map((i) => i.nome).join(", ")} foi vendida pouco antes da aprovação do seu pagamento. Por isso o item passou para encomenda, com o prazo acima. Se preferir não esperar, você pode cancelar e receber o valor de volta: ${site}/cancelar/?pedido=${encodeURIComponent(p.id)}`] : []),
