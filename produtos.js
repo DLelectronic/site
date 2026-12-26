@@ -264,7 +264,7 @@ window.DL_PRODUTOS = [
 
   { id: "hikrobot-sc3016c", sku: "1044", ncm: "85258919", nome: "Câmera Inteligente Hikrobot MV-SC3016C-06M-WBN — Sensor de Visão 1,6 MP Colorido", cat: "Visão", marca: "Hikrobot",
     resumo: "Câmera com software embarcado: inspeciona, decide OK/NG e avisa o CLP. Sem PC.",
-    soDireto: true, precoDireto: 4990, estoque: 0,
+    soDireto: true, precoDireto: 7420, estoque: 0,
     img: "img/hikrobot-sc3016c.jpg",
     fotoNota: "Imagem do fabricante. Medidas em mm; fixação traseira por 4 furos M4.",
     software: { marca: "HIKROBOT", fab: "Hikrobot", nome: "SCMVS", tag: "gratuito",
@@ -300,7 +300,7 @@ window.DL_PRODUTOS = [
     ],
     fichaNota: "Dados conforme a documentação do fabricante. Também disponível com lente de 12 mm ou 15 mm para inspeções de perto, sob consulta.",
     nota: "A câmera é vendida sem configuração. Cabo M12 de 17 vias e fonte 24 Vcc sob consulta. O serviço de configuração da inspeção e de integração com o seu CLP é orçado sob consulta. Fale com a gente pelo WhatsApp.",
-    waMsg: "Olá! Tenho interesse na Câmera Inteligente Hikrobot MV-SC3016C por R$ 4.990. Quero conferir se atende a minha aplicação." },
+    waMsg: "Olá! Tenho interesse na Câmera Inteligente Hikrobot MV-SC3016C por R$ 7.420. Quero conferir se atende a minha aplicação." },
 
   { id: "hikrobot-mv-cs016", sku: "1031", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS016-10UC", cat: "Visão", marca: "Hikrobot", pagina: true,
     resumo: "1,6 MP colorida, global shutter, USB 3.0.",
@@ -329,7 +329,7 @@ window.DL_PRODUTOS = [
       ["Sistemas", "Windows, Linux e macOS"],
       ["Certificações", "CE, FCC, RoHS, KC"]
     ],
-    preco: 1295, precoDireto: 1490, estoque: 0, img: "img/hikrobot-mv-cs016.jpg",
+    preco: 1295, precoDireto: 2190, estoque: 0, img: "img/hikrobot-mv-cs016.jpg",
     link: "https://www.mercadolivre.com.br/camera-industrial-hikrobot-mvcs01610uc-usb-30-16mp/up/MLBU4473594818?pdp_filters=item_id%3AMLB7267176056" },
 
   { id: "hikrobot-cs016-10gc", sku: "1041", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS016-10GC", modelo: "MV-CS016-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
@@ -356,7 +356,7 @@ window.DL_PRODUTOS = [
       ["Protocolos", "GigE Vision, GenICam"],
       ["Software", "Hikrobot MVS (gratuito), Halcon, OpenCV e outros"]
     ],
-    precoDireto: 1490, estoque: 0,
+    precoDireto: 1840, estoque: 0,
     img: "img/hikrobot-cs-gige.jpg",
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
 
@@ -385,7 +385,7 @@ window.DL_PRODUTOS = [
       ["Protocolos", "GigE Vision, GenICam"],
       ["Software", "Hikrobot MVS (gratuito), Halcon, OpenCV e outros"]
     ],
-    precoDireto: 1690, estoque: 0,
+    precoDireto: 2010, estoque: 0,
     img: "img/hikrobot-cs-gige.jpg",
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
 
@@ -410,7 +410,7 @@ window.DL_PRODUTOS = [
       ["Protocolos", "GigE Vision, GenICam"],
       ["Software", "Hikrobot MVS (gratuito), Halcon, OpenCV e outros"]
     ],
-    precoDireto: 2590, estoque: 0,
+    precoDireto: 3140, estoque: 0,
     preco: 2510, link: "https://produto.mercadolivre.com.br/MLB-5642604867",
     img: "img/hikrobot-cs-gige.jpg",
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
@@ -438,7 +438,7 @@ window.DL_PRODUTOS = [
       ["Protocolos", "GigE Vision, GenICam"],
       ["Software", "Hikrobot MVS (gratuito), Halcon, OpenCV e outros"]
     ],
-    precoDireto: 3490, estoque: 0,
+    precoDireto: 4140, estoque: 0,
     img: "img/hikrobot-cs-gige.jpg",
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
 
@@ -462,7 +462,7 @@ window.DL_PRODUTOS = [
       ["Protocolos", "GigE Vision, GenICam"],
       ["Software", "Hikrobot MVS (gratuito), Halcon, OpenCV e outros"]
     ],
-    precoDireto: 2190, estoque: 0,
+    precoDireto: 2990, estoque: 0,
     img: "img/hikrobot-cs-gige.jpg",
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
 
@@ -487,7 +487,7 @@ window.DL_PRODUTOS = [
       ["Protocolos", "GigE Vision, GenICam"],
       ["Software", "Hikrobot MVS (gratuito), Halcon, OpenCV e outros"]
     ],
-    precoDireto: 1790, estoque: 0,
+    precoDireto: 1820, estoque: 0,
     img: "img/hikrobot-cs-gige.jpg",
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
 
