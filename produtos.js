@@ -147,7 +147,7 @@ window.DL_PRODUTOS = [
     resumo: 'Tela touch 10,1" 1024×600 com Ethernet, 3 portas seriais, USB e SD.',
     soDireto: true, precoDireto: 2434, estoque: 0,
     img: "img/dop-110ws.jpg",
-    fotoNota: "Imagem ilustrativa: a foto real do produto entra em breve.",
+    fotoNota: "Foto oficial da Delta da linha DOP-100 widescreen: a frente é igual nos modelos de 7\" a 12\".",
     aplicacao: "IHM widescreen de 10,1\" da linha DOP-100 da Delta, para máquinas e processos que precisam de uma tela maior: mais informações por tela, gráficos de tendência, receitas e alarmes visíveis à distância. Tem Ethernet integrada (Modbus TCP, FTP, e-mail e acesso remoto por VNC) e três portas seriais para falar ao mesmo tempo com CLPs, inversores e controladores Delta e de outras marcas. Indicada para injetoras, sopradoras, linhas de envase, estações de tratamento de água, climatização, fornos e retrofit de máquinas.",
     ficha: [
       ["Display", '10,1" TFT LCD widescreen, 65.536 cores'],
@@ -351,7 +351,7 @@ window.DL_PRODUTOS = [
     resumo: "Expansão Modicon M221/M241/M251: 16 entradas 24 V CC.",
     soDireto: true, precoDireto: 767, estoque: 0,
     img: "img/tm3di16.jpg",
-    fotoNota: "Imagem ilustrativa: a foto real do produto entra em breve.",
+    fotoNota: "Foto oficial da Schneider Electric.",
     aplicacao: "Módulo de expansão da linha Modicon TM3 da Schneider Electric para aumentar o número de entradas digitais dos CLPs Modicon M221, M241, M251 e M262. Recebe 16 sinais de 24 V CC de botões, sensores indutivos e fotoelétricos (PNP ou NPN) e fins de curso. Bornes de parafuso removíveis facilitam a troca sem refazer a fiação. Configurado no EcoStruxure Machine Expert.",
     ficha: [
       ["Código", "TM3DI16 (bornes de parafuso removíveis)"],
