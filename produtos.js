@@ -24,7 +24,7 @@ window.DL_CONFIG = {
 };
 
 window.DL_PRODUTOS = [
-  { id: "painel-delta", sku: "1034", ncm: "85371090", nome: "Painel de Comando CLP + IHM 7\" Delta", cat: "Painéis", marca: "Delta",
+  { id: "painel-delta", sku: "1055", ncm: "85371090", nome: "Painel de Comando CLP + IHM 7\" Delta", cat: "Painéis", marca: "Delta",
     resumo: "Painel montado e testado: CLP Delta DVP-SS2, IHM touch 7\" e comandos na porta.",
     soDireto: true, precoDireto: 7990,
     img: "img/painel-delta-frente.png",
@@ -51,7 +51,7 @@ window.DL_PRODUTOS = [
     fichaNota: "Especificações do painel padrão. Alterações sob consulta.",
     nota: "O painel é entregue com o CLP e a IHM sem programa de aplicação. O serviço de programação do CLP e de desenvolvimento das telas da IHM, sob medida para a sua máquina ou processo, é orçado sob consulta. Fale com a gente pelo WhatsApp.",
     waMsg: "Olá! Tenho interesse no Painel de Comando CLP + IHM 7\" Delta por R$ 7.990. Pode me passar prazo e condições?" },
-  { id: "vfd007el21a", sku: "1043", ncm: "85044050", nome: "Inversor de Frequência Delta VFD007EL21A — 1 CV 220 V", cat: "Inversores", marca: "Delta",
+  { id: "vfd007el21a", sku: "1056", ncm: "85044050", nome: "Inversor de Frequência Delta VFD007EL21A — 1 CV 220 V", cat: "Inversores", marca: "Delta",
     resumo: "VFD-EL 0,75 kW, entrada 220 V monofásica, saída trifásica, filtro EMC e RS-485.",
     soDireto: true, precoDireto: 1290, estoque: 0,
     img: "img/vfd007el21a-1.jpg",
@@ -386,7 +386,7 @@ window.DL_PRODUTOS = [
     preco: 250, precoDireto: 225, estoque: 1, img: "img/dtk4848-v2.jpg",
     link: "https://www.mercadolivre.com.br/controlador-de-temperatura-dtk-delta/up/MLBU3805211573?pdp_filters=item_id%3AMLB4484937175" },
 
-  { id: "hikrobot-sc3016c", sku: "1044", ncm: "85258919", nome: "Câmera Inteligente Hikrobot MV-SC3016C-06M-WBN — Sensor de Visão 1,6 MP Colorido", cat: "Visão", marca: "Hikrobot",
+  { id: "hikrobot-sc3016c", sku: "1043", ncm: "85258919", nome: "Câmera Inteligente Hikrobot MV-SC3016C-06M-WBN — Sensor de Visão 1,6 MP Colorido", cat: "Visão", marca: "Hikrobot",
     resumo: "Câmera com software embarcado: inspeciona, decide OK/NG e avisa o CLP. Sem PC.",
     soDireto: true, precoDireto: 6540, estoque: 0,
     img: "img/hikrobot-sc3016c.jpg",
@@ -426,7 +426,7 @@ window.DL_PRODUTOS = [
     nota: "A câmera é vendida sem configuração. Cabo M12 de 17 vias e fonte 24 Vcc sob consulta. O serviço de configuração da inspeção e de integração com o seu CLP é orçado sob consulta. Fale com a gente pelo WhatsApp.",
     waMsg: "Olá! Tenho interesse na Câmera Inteligente Hikrobot MV-SC3016C por R$ 6.540. Quero conferir se atende a minha aplicação." },
 
-  { id: "hikrobot-mv-cs016", sku: "1031", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS016-10UC", cat: "Visão", marca: "Hikrobot", pagina: true,
+  { id: "hikrobot-mv-cs016", sku: "1034", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS016-10UC", cat: "Visão", marca: "Hikrobot", pagina: true,
     resumo: "1,6 MP colorida, global shutter, USB 3.0. Cabos e lente não inclusos.",
     aplicacao: "Câmera de visão de máquina para inspeção em linha: presença de peças, leitura de códigos, conferência de rótulos e cores, medição e guiagem de robôs. O global shutter congela objetos em movimento rápido sem distorção, e o padrão USB3 Vision funciona com o software MVS da Hikrobot, Halcon, OpenCV e outros.",
     ficha: [
@@ -569,7 +569,7 @@ window.DL_PRODUTOS = [
     img: "img/hikrobot-cs-gige.jpg",
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos." },
 
-  { id: "hikrobot-cs020-10gc", sku: "1045", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS020-10GC", modelo: "MV-CS020-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
+  { id: "hikrobot-cs020-10gc", sku: "1044", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS020-10GC", modelo: "MV-CS020-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
     resumo: "2 MP colorida, global shutter, 60 fps, GigE com PoE. Cabos e lente não inclusos.",
     aplicacao: "Câmera GigE de 2 MP com global shutter e pixel grande (4,5 µm), muito usada em linhas rápidas: boa sensibilidade com pouca luz e 60 quadros por segundo para inspecionar peças em movimento sem borrão.",
     ficha: [
@@ -594,7 +594,7 @@ window.DL_PRODUTOS = [
     fotoNota: "Foto ilustrativa da série CS (a frente é igual em todos os modelos). Atrás, a versão GigE tem o conector de rede RJ45 e o conector de 6 pinos.",
     notaTitulo: "O que acompanha", nota: "Vendida só a câmera: cabos, fonte e lente não inclusos. Se precisar, ajudamos a escolher a lente e os cabos certos para a sua aplicação. Fale com a gente pelo WhatsApp." },
 
-  { id: "hikrobot-cs060-10gc", sku: "1046", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS060-10GC", modelo: "MV-CS060-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
+  { id: "hikrobot-cs060-10gc", sku: "1045", ncm: "85258919", nome: "Câmera industrial Hikrobot MV-CS060-10GC", modelo: "MV-CS060-10GC", cat: "Visão", marca: "Hikrobot", pagina: true, soDireto: true,
     resumo: "6 MP colorida, sensor Sony IMX178, GigE com PoE. Cabos e lente não inclusos.",
     aplicacao: "Câmera GigE de 6 MP com ótimo custo por resolução, indicada para inspeção de peças paradas ou lentas: conferência de montagem, leitura de etiquetas e medição em área grande, com um só equipamento.",
     ficha: [
