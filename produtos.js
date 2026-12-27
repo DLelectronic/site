@@ -667,6 +667,27 @@ window.DL_PRODUTOS = [
     ],
     fichaNota: "Dados conforme a documentação do fabricante." },
 
+  { id: "fx3u-32mr-es", sku: "1070", ncm: "85371020", nome: "CLP Mitsubishi MELSEC-F FX3U-32MR/ES — 32 E/S, relé", cat: "CLP", marca: "Mitsubishi", pagina: true,
+    resumo: "16 entradas, 16 saídas a relé, 64 mil passos, contagem rápida. Alimentação 100–240 V CA.",
+    soDireto: true, precoDireto: 2990, estoque: 0,
+    img: "img/fx3u-32mr-es-foto.jpg",
+    fotoNota: "Foto oficial da Mitsubishi Electric.",
+    aplicacao: "CLP compacto da linha MELSEC-F da Mitsubishi Electric, um dos mais usados em máquinas no Brasil e no mundo. Indicado para manutenção e troca direta em máquinas que já usam FX3U, sem refazer o programa. As saídas a relé comandam contatoras, solenoides e sinaleiros. Aceita placas de comunicação (RS-232, RS-485, USB) e adaptadores especiais. Programado no GX Works2.",
+    ficha: [
+      ["Código", "FX3U-32MR/ES"],
+      ["Alimentação", "100 a 240 V CA"],
+      ["Entradas digitais", "16 de 24 V CC (sink/source)"],
+      ["Saídas digitais", "16 a relé"],
+      ["Contagem rápida", "Até 6 canais de 100 kHz"],
+      ["Comunicação", "Porta de programação RS-422 (mini-DIN 8); RS-232, RS-485 ou USB por placa opcional"],
+      ["Memória", "64 mil passos de programa"],
+      ["Relógio", "Tempo real, interno"],
+      ["Expansão", "Placas, adaptadores especiais e módulos da linha FX3"],
+      ["Dimensões", "130 × 90 × 86 mm"],
+      ["Software", "GX Works2"]
+    ],
+    fichaNota: "Dados conforme a documentação do fabricante." },
+
   { id: "fp0r-c32ct", sku: "1063", ncm: "85371020", nome: "CLP Panasonic FP0R-C32CT — 32 E/S, transistor NPN, RS-232C", cat: "CLP", marca: "Panasonic", pagina: true,
     resumo: "16 entradas, 16 saídas a transistor NPN, porta RS-232C, 32 mil passos. Alimentação 24 V CC.",
     soDireto: true, precoDireto: 1931, estoque: 0,
