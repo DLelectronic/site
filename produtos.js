@@ -243,8 +243,7 @@ window.DL_PRODUTOS = [
       ["Peso", "Aprox. 770 g"],
       ["Software", "WinCC flexible SMART V4"]
     ],
-    preco: 1750, precoDireto: 1630, estoque: 0, img: "img/smart-700-ie-v4-foto.jpg",
-    fotoNota: "Imagem oficial da Siemens.",
+    preco: 1750, precoDireto: 1630, estoque: 0, img: "img/smart-700-ie-v4-caixa.jpg",
     link: "https://www.mercadolivre.com.br/ihm-siemens-smart-700-ie-v4/up/MLBU3559259807?pdp_filters=item_id%3AMLB4695663787" },
 
   { id: "kinco-gl070e", sku: "1033", ncm: "85371090", nome: "IHM Kinco GL070E", cat: "IHM", marca: "Kinco",
