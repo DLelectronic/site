@@ -416,7 +416,7 @@ window.DL_PRODUTOS = [
 
   { id: "dvp12se11r", sku: "1061", ncm: "85371020", nome: "CLP Delta DVP12SE11R — 12 E/S, saídas a relé, Ethernet", cat: "CLP", marca: "Delta", pagina: true,
     resumo: "8 entradas, 4 saídas a relé, Ethernet e 2 portas RS-485. Alimentação 24 V CC.",
-    soDireto: true, precoDireto: 1236, estoque: 0,
+    soDireto: true, precoDireto: 1356, estoque: 0,
     img: "img/dvp12se11r-foto.jpg",
     fotoNota: "Foto oficial da Delta.",
     aplicacao: "CLP compacto da série DVP-SE da Delta, com Ethernet integrada, indicado para máquinas pequenas e para integrar inversores, IHMs e supervisórios em rede. As saídas a relé comandam contatoras, solenoides e sinaleiros. Aceita módulos de expansão da linha DVP-S dos dois lados. Programado no software gratuito da Delta.",
@@ -435,7 +435,7 @@ window.DL_PRODUTOS = [
 
   { id: "dvp12se11t", sku: "1010", ncm: "85371020", nome: "CLP Delta DVP12SE11T — 12 E/S, saídas a transistor, Ethernet", cat: "CLP", marca: "Delta", pagina: true,
     resumo: "8 entradas, 4 saídas a transistor (pulso 100 kHz), Ethernet e 2 portas RS-485. Alimentação 24 V CC.",
-    soDireto: true, precoDireto: 1222, estoque: 0,
+    soDireto: true, precoDireto: 1366, estoque: 0,
     img: "img/dvp12se11t-foto.jpg",
     fotoNota: "Foto oficial da Delta (série DVP-SE; a versão T tem a mesma carcaça).",
     aplicacao: "CLP compacto da série DVP-SE da Delta, versão com saídas a transistor NPN. As saídas de pulso de até 100 kHz acionam drivers de motor de passo e servo, e as entradas rápidas leem encoders. Tem Ethernet integrada para ligar inversores, IHMs e supervisórios em rede e aceita módulos de expansão da linha DVP-S dos dois lados. Programado no software gratuito da Delta.",
@@ -455,7 +455,7 @@ window.DL_PRODUTOS = [
 
   { id: "dvp20sx211t", sku: "1037", ncm: "85371020", nome: "CLP Delta DVP20SX211T — 20 E/S com 4 entradas e 2 saídas analógicas", cat: "CLP", marca: "Delta", pagina: true,
     resumo: "8 entradas, 6 saídas a transistor, 4 entradas e 2 saídas analógicas, RS-232 e RS-485. Alimentação 24 V CC.",
-    soDireto: true, precoDireto: 1730, estoque: 0,
+    soDireto: true, precoDireto: 1842, estoque: 0,
     img: "img/dvp20sx211t-foto.jpg",
     fotoNota: "Foto oficial da Delta.",
     aplicacao: "CLP compacto da série DVP-SX2 da Delta que já vem com entradas e saídas analógicas na CPU, sem precisar de módulo extra. Lê transmissores de pressão, nível e temperatura e comanda inversores e válvulas proporcionais, com PID e autossintonia. As saídas a transistor geram pulsos de até 100 kHz para motor de passo e servo. Programado no software gratuito da Delta.",
