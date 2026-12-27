@@ -111,7 +111,8 @@ window.DL_PRODUTOS = [
       ["Peso", "700 g"],
       ["Software", "DOPSoft (Delta)"]
     ],
-    preco: 1250, precoDireto: 1120, estoque: 1, img: "img/dop-107bv-caixa.jpg",
+    preco: 1250, precoDireto: 1120, estoque: 1, img: "img/dop-107bv-foto.jpg",
+    fotoNota: "Foto oficial da Delta.",
     link: "https://www.mercadolivre.com.br/ihm-delta-dop-107bv-7-polegadas-novo-e-lacrado-com-nf/p/MLB2104500154?pdp_filters=item_id%3AMLB4705073763" },
   { id: "dop-107dv", sku: "1040", ncm: "85371090", nome: "IHM Delta DOP-107DV com Ethernet", cat: "IHM", marca: "Delta", pagina: true,
     resumo: 'Tela touch 7" TFT 800×480 com Ethernet, 2 portas seriais e USB.',
@@ -242,7 +243,8 @@ window.DL_PRODUTOS = [
       ["Peso", "Aprox. 770 g"],
       ["Software", "WinCC flexible SMART V4"]
     ],
-    preco: 1750, precoDireto: 1630, estoque: 0, img: "img/smart-700-ie-v4-caixa.jpg",
+    preco: 1750, precoDireto: 1630, estoque: 0, img: "img/smart-700-ie-v4-foto.jpg",
+    fotoNota: "Imagem oficial da Siemens.",
     link: "https://www.mercadolivre.com.br/ihm-siemens-smart-700-ie-v4/up/MLBU3559259807?pdp_filters=item_id%3AMLB4695663787" },
 
   { id: "kinco-gl070e", sku: "1033", ncm: "85371090", nome: "IHM Kinco GL070E", cat: "IHM", marca: "Kinco",
@@ -273,7 +275,8 @@ window.DL_PRODUTOS = [
       ["Certificação", "CE"],
       ["Software", "Kinco DTools (V3.2 ou superior)"]
     ],
-    preco: 1190, precoDireto: 1023, estoque: 3, img: "img/kinco-gl070e.jpg",
+    preco: 1190, precoDireto: 1023, estoque: 3, img: "img/kinco-gl070e-foto.jpg",
+    fotoNota: "Foto oficial da Kinco.",
     link: "https://www.mercadolivre.com.br/ihm-kinco-gl070e-7-touch-ethernet-rs485-industrial/up/MLBU4561390179?pdp_filters=item_id%3AMLB7328002370" },
 
   { id: "s7-200-smart", sku: "1032", ncm: "85371020", nome: "CLP Siemens S7-200 SMART", cat: "CLP", marca: "Siemens",
